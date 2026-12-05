@@ -1,17 +1,37 @@
+"""Tests for application endpoints."""
+
+from uuid import UUID
+
 import pytest
 
 
 @pytest.mark.parametrize(
-    "url_path,status,response_json",
+    "url_path,status_code,response_json",
     (
-            ("/", 404, {"detail": "Not Found"}),
-            ("/service", 200, {"healthy": True})
-    )
+        ("/service", 200, {"healthy": True}),
+    ),
 )
-def test_get(app_client, url_path, status, response_json):
+def test_get(app_client, url_path, status_code, response_json):
     response = app_client.get(url_path)
-    assert response.status_code == status
+    assert response.status_code == status_code
     assert response.json() == response_json
+
+
+def test_not_found(app_client):
+    response = app_client.get("/")
+
+    assert response.status_code == 404
+
+    error = response.json()["error"]
+
+    assert error["code"] == "NOT_FOUND"
+    assert error["message"] == "Not Found"
+    assert error["status"] == 404
+    assert error["path"] == "/"
+
+    UUID(error["request_id"])
+
+    assert response.headers["X-Request-ID"] == error["request_id"]
 
 
 def test_get_openapi(app_client):

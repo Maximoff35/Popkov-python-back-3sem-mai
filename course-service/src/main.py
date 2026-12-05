@@ -6,7 +6,16 @@ import logging.config
 import yaml
 
 from src.core.config import get_settings
-from src.web.app import create_app
+from src.web.api.assignments import (
+    assignment_router,
+)
+from src.web.api.assignments import course_router as assignments_course_router
+from src.web.api.courses import router as courses_router
+from src.web.api.reviews import router as reviews_router
+from src.web.api.submissions import assignment_router as submissions_assignment_router
+from src.web.api.submissions import submission_router
+from src.web.api.users import router as users_router
+from src.web.app import apply_openapi_errors, create_app
 from src.web.lifespans import lifespan_app
 from src.web.routers import service_router
 
@@ -17,6 +26,17 @@ if __name__ == "src.main":
         log_config = yaml.safe_load(f)
         logging.config.dictConfig(log_config)
     settings = get_settings()
-    routers = (service_router,)
+    routers = (
+        service_router,
+        courses_router,
+        users_router,
+        assignments_course_router,
+        assignment_router,
+        submissions_assignment_router,
+        submission_router,
+        reviews_router,
+    )
     app = create_app(settings, routers, lifespan=lifespan_app)
-    logger.debug("Created app=%s with settings=%s", app, settings)
+    with open("openapi.yaml", encoding="utf-8") as f:
+        apply_openapi_errors(app, yaml.safe_load(f))
+    logger.debug("Created app=%s", app)

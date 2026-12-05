@@ -3,6 +3,7 @@
 import functools
 from typing import final
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +24,11 @@ class Settings(BaseSettings):
     """Course service settings."""
 
     app: AppSettings
+    jwt_secret: str
+    grader_url: str = "http://127.0.0.1:8899/grade"
+    grader_timeout: float = Field(default=2.0, gt=0)
+    grader_max_concurrency: int = Field(default=3, ge=1)
+    dev_bootstrap_admin: bool = False
     model_config = SettingsConfigDict(
         extra="allow",
         env_file=".env",
