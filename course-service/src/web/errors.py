@@ -6,6 +6,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from src.application.errors import (
+    AccessDenied,
+    BusinessError,
+    Conflict,
+    InconsistentState,
+    InvalidInput,
+    ResourceNotFound,
+)
+
 ERROR_CODES = {
     400: "BAD_REQUEST",
     401: "UNAUTHORIZED",
@@ -17,18 +26,13 @@ ERROR_CODES = {
 }
 
 
-class ApiError(HTTPException):
-    """HTTP error with a machine-readable API code."""
-
-    def __init__(
-        self,
-        status_code: int,
-        code: str,
-        detail: str,
-        headers: dict[str, str] | None = None,
-    ) -> None:
-        super().__init__(status_code=status_code, detail=detail, headers=headers)
-        self.code = code
+BUSINESS_ERROR_STATUS: dict[type[BusinessError], int] = {
+    AccessDenied: 403,
+    ResourceNotFound: 404,
+    Conflict: 409,
+    InvalidInput: 422,
+    InconsistentState: 500,
+}
 
 
 def error_response(
@@ -65,8 +69,16 @@ async def http_exception_handler(
         request=request,
         status_code=exc.status_code,
         message=str(exc.detail),
-        code=exc.code if isinstance(exc, ApiError) else None,
         headers=dict(exc.headers) if exc.headers else None,
+    )
+
+
+async def business_exception_handler(
+    request: Request, exc: BusinessError
+) -> JSONResponse:
+    """Translate a use-case failure into the existing API error envelope."""
+    return error_response(
+        request, BUSINESS_ERROR_STATUS.get(type(exc), 500), str(exc), exc.code
     )
 
 

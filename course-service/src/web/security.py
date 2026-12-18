@@ -3,13 +3,14 @@
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import InvalidTokenError
 
+from src.application.access import require_admin
 from src.core.config import get_settings
-from src.core.storage import StorageDep
 from src.schemas.models import User, UserRole
+from src.web.dependencies import UnitOfWorkDep
 
 bearer_scheme = HTTPBearer(
     scheme_name="bearerAuth",
@@ -26,7 +27,7 @@ CredentialsDep = Annotated[
 
 async def get_current_user(
     credentials: CredentialsDep,
-    storage: StorageDep,
+    unit_of_work: UnitOfWorkDep,
 ) -> User:
     """Validate JWT and return the authenticated user."""
 
@@ -60,8 +61,8 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
-    async with storage.lock:
-        user = storage.users.get(user_id)
+    async with unit_of_work() as transaction:
+        user = await transaction.repositories.users.get(user_id)
 
     if user is None or user.role != token_role:
         raise HTTPException(
@@ -73,19 +74,13 @@ async def get_current_user(
     return user
 
 
-async def require_admin(
-    user: Annotated[User, Depends(get_current_user)],
-) -> User:
-    """Require administrator permissions."""
+CurrentUserDep = Annotated[User, Depends(get_current_user)]
 
-    if user.role != UserRole.ADMIN:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Administrator permissions required",
-        )
 
+async def require_admin_user(user: CurrentUserDep) -> User:
+    """Apply the shared administrator policy before parsing the request body."""
+    require_admin(user)
     return user
 
 
-CurrentUserDep = Annotated[User, Depends(get_current_user)]
-AdminDep = Annotated[User, Depends(require_admin)]
+AdminDep = Annotated[User, Depends(require_admin_user)]

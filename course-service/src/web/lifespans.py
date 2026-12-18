@@ -1,5 +1,6 @@
 """Application lifespan handlers."""
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -9,7 +10,8 @@ from fastapi import FastAPI
 
 from src.core.config import get_settings
 from src.core.external_client import ExternalServiceClient
-from src.core.storage import MemoryStorage
+from src.infrastructure.grading import HttpGrader, OutboxWorker
+from src.infrastructure.memory import MemoryState, MemoryStorage
 from src.schemas.models import User, UserRole
 
 logger = logging.getLogger(__name__)
@@ -29,25 +31,35 @@ async def lifespan_app(_app: FastAPI) -> AsyncIterator[None]:
 
     logger.debug("Lifespan (app) startup")
     settings = get_settings()
-    storage = MemoryStorage()
+    initial_state = MemoryState()
     if settings.dev_bootstrap_admin:
-        storage.users[1] = User(
+        initial_state.users[1] = User(
             id=1,
             full_name="Development Administrator",
             email="admin@example.com",
             role=UserRole.ADMIN,
             created_at=datetime.now(timezone.utc),
         )
-        storage.next_user_id = 2
+        initial_state.next_user_id = 2
+    storage = MemoryStorage(initial_state)
     grader = ExternalServiceClient(
         url=settings.grader_url,
         timeout=settings.grader_timeout,
         max_concurrency=settings.grader_max_concurrency,
     )
-    _app.state.storage = storage
+    adapter = HttpGrader(grader)
+    worker = OutboxWorker(storage.transaction, adapter, settings.grader_max_concurrency)
+    _app.state.unit_of_work = storage.transaction
     _app.state.grader = grader
+    _app.state.outbox_worker = worker
+    stop = asyncio.Event()
+    worker_task = asyncio.create_task(worker.run(stop))
     try:
         yield
     finally:
-        await grader.close()
-        logger.debug("Lifespan (app) shutdown")
+        stop.set()
+        try:
+            await worker_task
+        finally:
+            await adapter.close()
+            logger.debug("Lifespan (app) shutdown")

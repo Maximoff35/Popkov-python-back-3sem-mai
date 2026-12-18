@@ -13,7 +13,6 @@ from src.core.external_client import (
     ExternalServiceError,
     ExternalServiceTimeout,
 )
-from src.core.storage import MemoryStorage
 from src.main import app
 from src.schemas.models import User, UserRole
 
@@ -22,24 +21,37 @@ from src.schemas.models import User, UserRole
 def api_client(monkeypatch):
     """Start the application with isolated test storage."""
     with TestClient(app) as client:
-        storage = MemoryStorage()
-
-        storage.users[1] = User(
-            id=1,
-            full_name="Test Administrator",
-            email="admin@example.com",
-            role=UserRole.ADMIN,
-            created_at=datetime.now(timezone.utc),
-        )
-        storage.next_user_id = 2
-
-        client.app.state.storage = storage
+        client.portal.call(seed_admin, client.app.state.unit_of_work)
         monkeypatch.setattr(
             client.app.state.grader,
             "evaluate",
             AsyncMock(return_value=87),
         )
         yield client
+
+
+async def seed_admin(unit_of_work):
+    """Set up the authenticated test actor through the persistence interface."""
+    async with unit_of_work() as transaction:
+        users = transaction.repositories.users
+        if await users.get(1) is None:
+            assert await users.next_id() == 1
+            await users.put(
+                1,
+                User(
+                    id=1,
+                    full_name="Test Administrator",
+                    email="admin@example.com",
+                    role=UserRole.ADMIN,
+                    created_at=datetime.now(timezone.utc),
+                ),
+            )
+            await transaction.commit()
+
+
+def drain_outbox(client):
+    """Wait for committed events without a polling sleep in the tests."""
+    client.portal.call(client.app.state.outbox_worker.drain)
 
 
 def headers(user_id=1, role="admin", post=False):
@@ -154,6 +166,8 @@ def create_submission(client, assignment_id, student_id):
             ),
         },
     )
+    if response.status_code == 201:
+        drain_outbox(client)
     return response
 
 
@@ -580,6 +594,7 @@ def test_submission_idempotency(api_client):
 
     assert first.json()["id"] == repeated.json()["id"]
     assert repeated.json()["attempt_number"] == 1
+    drain_outbox(client)
     client.app.state.grader.evaluate.assert_awaited_once()
 
     second = client.post(
@@ -590,6 +605,7 @@ def test_submission_idempotency(api_client):
 
     assert second.status_code == 201
     assert second.json()["attempt_number"] == 2
+    drain_outbox(client)
     assert client.app.state.grader.evaluate.await_count == 2
 
     response = client.get(

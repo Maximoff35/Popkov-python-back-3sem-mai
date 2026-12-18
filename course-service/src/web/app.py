@@ -8,8 +8,10 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 from starlette.types import HTTPExceptionHandler
 
+from src.application.errors import BusinessError
 from src.core.config import Settings
 from src.web.errors import (
+    business_exception_handler,
     http_exception_handler,
     validation_exception_handler,
 )
@@ -31,6 +33,10 @@ def create_app(
         cast(HTTPExceptionHandler, http_exception_handler),
     )
 
+    app.add_exception_handler(
+        BusinessError,
+        cast(HTTPExceptionHandler, business_exception_handler),
+    )
     app.add_exception_handler(
         RequestValidationError,
         cast(HTTPExceptionHandler, validation_exception_handler),
