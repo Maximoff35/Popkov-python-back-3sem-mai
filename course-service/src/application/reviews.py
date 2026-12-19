@@ -62,7 +62,7 @@ async def create_review(
 ) -> Review:
     """Save a final review after automatic grading has completed."""
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         submission, course = await find_submission_context(repositories, submission_id)
         require_course_professor(course, current_user)
@@ -130,7 +130,7 @@ async def patch_review(
     if "final_score" in changes and changes["final_score"] is None:
         raise InvalidInput("Final score cannot be null")
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         _, course = await find_submission_context(repositories, submission_id)
 

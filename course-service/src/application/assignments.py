@@ -96,7 +96,7 @@ async def create_assignment(
 ) -> Assignment:
     """Create an assignment in a course."""
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         cached = await get_idempotent(
             repositories.idempotency, idempotency, current_user.id, body, Assignment
@@ -159,7 +159,7 @@ async def patch_assignment(
     if any(value is None and field != "deadline" for field, value in changes.items()):
         raise InvalidInput("Invalid update")
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         assignment = await find_assignment(repositories, assignment_id)
 
@@ -186,7 +186,7 @@ async def delete_assignment(
 ) -> None:
     """Delete an assignment without dependent submissions."""
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         assignment = await find_assignment(repositories, assignment_id)
 

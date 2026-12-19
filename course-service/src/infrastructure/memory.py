@@ -84,6 +84,14 @@ class MemoryEnrollments:
         """Return a read-only view of the current member IDs."""
         return frozenset(self._records.get(course_id, ()))
 
+    async def course_ids_for_student(self, student_id: int) -> frozenset[UUID]:
+        """Collect the courses in which the student is enrolled."""
+        return frozenset(
+            course_id
+            for course_id, members in self._records.items()
+            if student_id in members
+        )
+
     async def has_student(self, student_id: int) -> bool:
         """Check membership across all courses."""
         return any(student_id in members for members in self._records.values())
@@ -131,8 +139,9 @@ class MemoryStorage:
     state: MemoryState = field(default_factory=MemoryState)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
-    def transaction(self) -> "MemoryUnitOfWork":
-        """Create a fresh unit of work for one operation."""
+    def transaction(self, *, write: bool = False) -> "MemoryUnitOfWork":
+        """Ignore write mode because all memory transactions share one lock."""
+        del write
         return MemoryUnitOfWork(self)
 
 

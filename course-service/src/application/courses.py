@@ -47,10 +47,16 @@ async def get_courses(
 
     async with unit_of_work() as transaction:
         repositories = transaction.repositories
+        # Load the student's memberships once for the whole course list.
+        enrolled = None
+        if current_user.role == UserRole.STUDENT:
+            enrolled = await repositories.enrollments.course_ids_for_student(
+                current_user.id
+            )
         courses = [
             course
             for course in await repositories.courses.list()
-            if await can_view_course(repositories, course, current_user)
+            if await can_view_course(repositories, course, current_user, enrolled)
         ]
 
     if status is not None:
@@ -93,7 +99,7 @@ async def create_course(
 ) -> Course:
     """Create a course."""
     require_admin(admin)
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         cached = await get_idempotent(
             repositories.idempotency, idempotency, admin.id, body, Course
@@ -151,7 +157,7 @@ async def patch_course(
     if not changes or any(value is None for value in changes.values()):
         raise InvalidInput("Invalid update")
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         course = await find_course(repositories, course_id)
         require_course_professor(course, current_user)
@@ -172,7 +178,7 @@ async def put_course(
 ) -> Course:
     """Fully update a course."""
     require_admin(admin)
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         course = await find_course(repositories, course_id)
         await validate_professor(repositories, body.professor_id)
@@ -200,7 +206,7 @@ async def delete_course(
 ) -> None:
     """Delete a course without dependent resources."""
     require_admin(admin)
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         await find_course(repositories, course_id)
 
@@ -250,7 +256,7 @@ async def enroll_student(
 ) -> CourseStudents:
     """Enroll a student in a course."""
     require_admin(admin)
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         cached = await get_idempotent(
             repositories.idempotency, idempotency, admin.id, None, CourseStudents
@@ -296,7 +302,7 @@ async def remove_student(
 ) -> None:
     """Remove a student from a course."""
     require_admin(admin)
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         await find_course(repositories, course_id)
 

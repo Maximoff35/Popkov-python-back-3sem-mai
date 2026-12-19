@@ -53,13 +53,18 @@ async def find_submission_context(
 
 
 async def can_view_course(
-    repositories: Repositories, course: Course, user: User
+    repositories: Repositories,
+    course: Course,
+    user: User,
+    enrolled_course_ids: frozenset[UUID] | None = None,
 ) -> bool:
     """Check role, professor assignment or course enrollment."""
     if user.role == UserRole.ADMIN:
         return True
     if user.role == UserRole.PROFESSOR:
         return course.professor_id == user.id
+    if enrolled_course_ids is not None:
+        return course.id in enrolled_course_ids
     return user.id in await repositories.enrollments.members(course.id)
 
 

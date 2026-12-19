@@ -18,7 +18,7 @@ from src.schemas.models import User, UserRole
 
 
 @pytest.fixture
-def api_client(monkeypatch):
+def api_client(monkeypatch, migrated_db):
     """Start the application with isolated test storage."""
     with TestClient(app) as client:
         client.portal.call(seed_admin, client.app.state.unit_of_work)
@@ -32,7 +32,7 @@ def api_client(monkeypatch):
 
 async def seed_admin(unit_of_work):
     """Set up the authenticated test actor through the persistence interface."""
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         users = transaction.repositories.users
         if await users.get(1) is None:
             assert await users.next_id() == 1
@@ -169,6 +169,28 @@ def create_submission(client, assignment_id, student_id):
     if response.status_code == 201:
         drain_outbox(client)
     return response
+
+
+def test_restart_preserves_user_and_cached_response(migrated_db, monkeypatch):
+    """The second application lifespan opens the same DB using a new engine."""
+    monkeypatch.setattr(get_settings(), "dev_bootstrap_admin", True)
+    request_headers = headers(post=True)
+    body = {
+        "full_name": "Persistent Student",
+        "role": "student",
+        "email": "persistent@example.org",
+    }
+    with TestClient(app) as client:
+        first = client.post("/api/v1/users", json=body, headers=request_headers)
+        assert first.status_code == 201
+        assert first.json()["id"] == 2
+    with TestClient(app) as client:
+        replay = client.post("/api/v1/users", json=body, headers=request_headers)
+        assert replay.status_code == 201
+        assert replay.json() == first.json()
+        assert client.get("/api/v1/users/2", headers=headers()).json() == first.json()
+        users = client.get("/api/v1/users", headers=headers()).json()
+        assert users["pagination"]["total"] == 2
 
 
 def test_users_crud(api_client):

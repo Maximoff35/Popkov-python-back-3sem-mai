@@ -24,3 +24,6 @@ htmlcov/
 Thumbs.db
 
 docs/
+
+course-service/course.db
+course-service/course.db-*

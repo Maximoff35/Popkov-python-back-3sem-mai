@@ -63,7 +63,7 @@ async def create_user(
 ) -> User:
     """Create a user."""
     require_admin(admin)
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         cached = await get_idempotent(
             repositories.idempotency, idempotency, admin.id, body, User
@@ -132,7 +132,7 @@ async def update_user(
     if not changes or any(value is None for value in changes.values()):
         raise InvalidInput("Invalid update")
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         user = await repositories.users.get(user_id)
 
@@ -160,7 +160,7 @@ async def delete_user(
     if user_id == admin.id:
         raise Conflict("Cannot delete your own administrator account")
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         if await repositories.submissions.has_student(user_id):
             raise Conflict("User has existing submissions")

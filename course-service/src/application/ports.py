@@ -1,6 +1,5 @@
 """Interfaces required by Course Service use cases."""
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Protocol, TypeVar
@@ -58,6 +57,9 @@ class EnrollmentRepository(Protocol):
 
     async def members(self, course_id: UUID) -> frozenset[int]:
         """Read the IDs of students enrolled in a course."""
+
+    async def course_ids_for_student(self, student_id: int) -> frozenset[UUID]:
+        """Read a student's course IDs in one operation."""
 
     async def has_student(self, student_id: int) -> bool:
         """Check whether a student is enrolled in any course."""
@@ -124,7 +126,12 @@ class UnitOfWork(Protocol):
         """Mark the current changes for publication on successful exit."""
 
 
-UnitOfWorkFactory = Callable[[], UnitOfWork]
+# pylint: disable-next=too-few-public-methods
+class UnitOfWorkFactory(Protocol):
+    """Create a transaction with the intended access mode."""
+
+    def __call__(self, *, write: bool = False) -> UnitOfWork:
+        """Request write access before reading data used to make changes."""
 
 
 # The use case only needs scoring; closing the client belongs to its adapter.

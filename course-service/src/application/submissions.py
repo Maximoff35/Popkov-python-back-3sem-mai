@@ -96,7 +96,7 @@ async def create_submission(
     if current_user.role != UserRole.STUDENT:
         raise AccessDenied("Only students can submit assignments")
 
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         cached = await get_idempotent(
             repositories.idempotency, idempotency, current_user.id, body, Submission

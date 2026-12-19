@@ -19,8 +19,17 @@ class AppSettings(BaseSettings):
     log_level: str
 
 
+class DatabaseSettings(BaseSettings):
+    """The migration CLI only needs the database URL."""
+
+    database_url: str
+    model_config = SettingsConfigDict(
+        extra="ignore", env_file=".env", env_file_encoding="utf-8"
+    )
+
+
 @final
-class Settings(BaseSettings):
+class Settings(DatabaseSettings):
     """Course service settings."""
 
     app: AppSettings

@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Course service description"
 requires-python = ">=3.11"
 dependencies = [
+    "aiosqlite==0.22.1",
     "alembic==1.20.0",
     "fastapi==0.141.1",
     "pydantic[email]==2.13.5",
@@ -26,7 +27,6 @@ lint = [
     "types-pyyaml>=6.0.12.20260906",
 ]
 test = [
-    "aiosqlite==0.22.1",
     "httpx2==2.13.0",
     "locust==2.46.5",
     "pytest==9.1.1",

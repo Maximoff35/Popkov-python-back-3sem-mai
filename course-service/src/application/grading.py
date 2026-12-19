@@ -26,7 +26,7 @@ async def process_submission(
 async def _start_grading(
     unit_of_work: UnitOfWorkFactory, submission_id: UUID
 ) -> str | None:
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         if await repositories.outbox.get(submission_id) is None:
             return None
@@ -51,7 +51,7 @@ async def _start_grading(
 async def _finish_grading(
     unit_of_work: UnitOfWorkFactory, submission_id: UUID, score: int | None
 ) -> None:
-    async with unit_of_work() as transaction:
+    async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
         if await repositories.outbox.get(submission_id) is None:
             return
