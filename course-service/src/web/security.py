@@ -9,7 +9,7 @@ from jwt.exceptions import InvalidTokenError
 
 from src.application.access import require_admin
 from src.core.config import get_settings
-from src.schemas.models import User, UserRole
+from src.schemas.models import MAX_USER_ID, User, UserRole
 from src.web.dependencies import SubmissionLimiterDep, UnitOfWorkDep
 
 bearer_scheme = HTTPBearer(
@@ -51,7 +51,7 @@ async def get_current_user(
         user_id = int(payload["sub"])
         token_role = UserRole(payload["role"])
 
-        if user_id < 1:
+        if not 1 <= user_id <= MAX_USER_ID:
             raise ValueError("Invalid user ID")
 
     except (InvalidTokenError, ValueError, TypeError, KeyError) as exc:

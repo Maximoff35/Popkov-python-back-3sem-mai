@@ -4,14 +4,15 @@ import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from unittest.mock import AsyncMock, call
+from unittest.mock import AsyncMock, Mock, call
 from uuid import uuid4
 
 import pytest
 
-from src.application.errors import GradingTransient, GradingUnavailable
+from src.application.errors import GradingDeferred, GradingTransient, GradingUnavailable
 from src.application.grading import DeliveryPolicy, process_submission, receive_grade
 from src.application.ports import SubmissionAccepted
+from src.infrastructure.outbox_publisher import OutboxPublisher
 from src.schemas.models import GradeEvent, SubmissionStatus
 from tests import test_sql_transactions
 
@@ -96,3 +97,42 @@ async def test_bounded_retries(submission_case, outcomes, score):
     assert await deliver() is None
     expected = call(submission.content, submission_id=submission.id)
     assert grader.evaluate.await_args_list == [expected] * len(outcomes)
+
+
+async def test_open_circuit_preserves_last_attempt(submission_case, monkeypatch):
+    factory, submit, _ = submission_case
+    submission = await submit(uuid4())
+    policy = replace(POLICY, max_retries=0)
+    event = SubmissionAccepted(submission.id)
+    grader = AsyncMock()
+    grader.evaluate.side_effect = [GradingDeferred, 84]
+    deliver = partial(process_submission, factory, grader, event, policy=policy)
+    send = Mock()
+    publisher = OutboxPublisher(factory, send)
+    clock = Mock()
+    clock.now.return_value = datetime.now(UTC)
+    monkeypatch.setattr("src.application.grading.datetime", clock)
+    monkeypatch.setattr("src.infrastructure.outbox_publisher.datetime", clock)
+    monkeypatch.setattr("src.infrastructure.outbox_publisher.monotonic", lambda: 0.0)
+
+    await publisher.drain()
+    assert await deliver() is None
+    resume_at = clock.now.return_value + timedelta(seconds=policy.cooldown)
+    async with factory() as tx:
+        pending = await tx.repositories.outbox.get(submission.id)
+        assert pending == replace(event, lease_until=resume_at)
+        stored = await tx.repositories.submissions.get(submission.id)
+        assert stored.status == SubmissionStatus.PROCESSING
+
+    # Neither a duplicate task nor a poll can bypass the cooldown.
+    assert await deliver() is None
+    await publisher.drain()
+    send.assert_called_once_with(str(submission.id))
+    assert grader.evaluate.await_count == 1
+
+    clock.now.return_value = resume_at
+    await publisher.drain()
+    await publisher.drain()
+    assert send.call_args_list == [call(str(submission.id))] * 2
+    assert await deliver() is None
+    await assert_finished(factory, submission.id, 84)

@@ -7,7 +7,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
-from sqlalchemy import inspect
+from sqlalchemy import Connection, inspect
 
 from src.application.ports import UnitOfWorkFactory
 from src.core.config import get_settings
@@ -36,10 +36,13 @@ async def _bootstrap_admin(factory: UnitOfWorkFactory) -> None:
     async with factory(write=True) as transaction:
         users = transaction.repositories.users
         existing = await users.get(1)
-        if existing is not None:
-            if existing.role != UserRole.ADMIN:
-                raise RuntimeError("Cannot bootstrap admin: ID 1 is already occupied")
+        if existing is not None and existing.role == UserRole.ADMIN:
             return
+        # Another administrator may have taken over after the first launch.
+        if any(user.role == UserRole.ADMIN for user in await users.list()):
+            return
+        if existing is not None:
+            raise RuntimeError("Cannot bootstrap admin: ID 1 is already occupied")
         if await users.next_id() != 1:
             raise RuntimeError("Admin bootstrap requires a new database")
         admin = User(
@@ -53,6 +56,24 @@ async def _bootstrap_admin(factory: UnitOfWorkFactory) -> None:
         await transaction.commit()
 
 
+def _check_schema(connection: Connection) -> None:
+    """Reject outdated tables before starting the API and its background tasks."""
+    inspector = inspect(connection)
+    tables = set(inspector.get_table_names())
+    for table in Base.metadata.tables.values():
+        if table.name not in tables:
+            raise RuntimeError(
+                f"Missing table {table.name}. Run: uv run alembic upgrade head"
+            )
+        columns = {col["name"] for col in inspector.get_columns(table.name)}
+        missing = sorted(set(table.columns.keys()) - columns)
+        if missing:
+            raise RuntimeError(
+                f"Missing columns in {table.name}: {', '.join(missing)}. "
+                "Run: uv run alembic upgrade head"
+            )
+
+
 @asynccontextmanager
 async def lifespan_app(_app: FastAPI) -> AsyncIterator[None]:
     """Share the engine between requests and the worker, never their sessions."""
@@ -61,13 +82,7 @@ async def lifespan_app(_app: FastAPI) -> AsyncIterator[None]:
         engine = make_engine(settings.database_url)
         resources.push_async_callback(engine.dispose)
         async with engine.connect() as connection:
-            tables = await connection.run_sync(
-                lambda conn: inspect(conn).get_table_names()
-            )
-        if not set(Base.metadata.tables).issubset(tables):
-            raise RuntimeError(
-                "Missing database tables. Run: uv run alembic upgrade head"
-            )
+            await connection.run_sync(_check_schema)
 
         redis = make_redis(settings.redis_url)
         resources.push_async_callback(redis.aclose)

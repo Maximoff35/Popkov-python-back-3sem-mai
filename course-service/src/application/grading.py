@@ -39,14 +39,16 @@ async def process_submission(
 
     claim, content = started
     retry_in = None
+    deferred = False
     score = None
     try:
         score = await grader.evaluate(content, submission_id=claim.submission_id)
     except GradingDeferred:
         if policy is None:
             raise
-        if claim.attempts <= policy.max_retries:
-            retry_in = policy.cooldown
+        # An open circuit rejected this call before any HTTP request was made.
+        deferred = True
+        retry_in = policy.cooldown
     except GradingTransient:
         if policy is not None and claim.attempts <= policy.max_retries:
             retry_in = float(2 ** (claim.attempts - 1))
@@ -54,7 +56,9 @@ async def process_submission(
         # A permanent failure, such as a rejected request, ends grading.
         pass
 
-    return await _finish_grading(unit_of_work, claim, score, retry_in)
+    return await _finish_grading(
+        unit_of_work, claim, score, retry_in, deferred=deferred
+    )
 
 
 async def receive_grade(unit_of_work: UnitOfWorkFactory, event: GradeEvent) -> bool:
@@ -137,6 +141,8 @@ async def _finish_grading(
     claim: SubmissionAccepted,
     score: int | None,
     retry_in: float | None,
+    *,
+    deferred: bool,
 ) -> float | None:
     submission_id = claim.submission_id
     async with unit_of_work(write=True) as transaction:
@@ -146,11 +152,13 @@ async def _finish_grading(
             return None
         if retry_in is not None:
             resume_at = datetime.now(UTC) + timedelta(seconds=retry_in)
+            attempts = claim.attempts - 1 if deferred else claim.attempts
             await repositories.outbox.put(
-                submission_id, replace(claim, lease_until=resume_at)
+                submission_id, replace(claim, attempts=attempts, lease_until=resume_at)
             )
             await transaction.commit()
-            return retry_in
+            # Let the publisher resume deferred work without consuming a Celery retry.
+            return None if deferred else retry_in
 
         submission = await repositories.submissions.get(submission_id)
         if submission is None:

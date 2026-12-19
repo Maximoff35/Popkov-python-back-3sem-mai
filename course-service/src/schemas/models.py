@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated, Optional
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
@@ -15,11 +17,12 @@ from pydantic import (
     StringConstraints,
 )
 
-PositiveId = Annotated[int, Field(ge=1)]
+MAX_USER_ID = 2**63 - 1
+PositiveId = Annotated[int, Field(ge=1, le=MAX_USER_ID)]
 NonNegativeCount = Annotated[int, Field(ge=0)]
 PageLimit = Annotated[int, Field(ge=1, le=100)]
 AttemptNumber = Annotated[int, Field(ge=1, le=3)]
-Score = Annotated[int, Field(ge=0, le=100)]
+Score = Annotated[int, Field(strict=True, ge=0, le=100)]
 
 
 class CourseStatus(StrEnum):
@@ -193,6 +196,18 @@ class Users(BaseModel):
     pagination: Pagination
 
 
+def _validate_deadline(value: datetime) -> datetime:
+    """Check that the database can represent this instant in UTC."""
+    try:
+        value.astimezone(UTC)
+    except OverflowError as exc:
+        raise ValueError("Deadline is out of range in UTC") from exc
+    return value
+
+
+Deadline = Annotated[AwareDatetime, AfterValidator(_validate_deadline)]
+
+
 class Assignment(BaseModel):
     """Assignment data returned by the API."""
 
@@ -203,7 +218,7 @@ class Assignment(BaseModel):
     course_id: UUID
     title: Annotated[str, StringConstraints(min_length=1, max_length=256)]
     description: Annotated[str, StringConstraints(min_length=1, max_length=4096)]
-    deadline: Optional[AwareDatetime] = None
+    deadline: Optional[Deadline] = None
     created_at: AwareDatetime
     updated_at: AwareDatetime
 
@@ -216,7 +231,7 @@ class AssignmentCreate(BaseModel):
     )
     title: Annotated[str, StringConstraints(min_length=1, max_length=256)]
     description: Annotated[str, StringConstraints(min_length=1, max_length=4096)]
-    deadline: Optional[AwareDatetime] = None
+    deadline: Optional[Deadline] = None
 
 
 class AssignmentPatch(BaseModel):
@@ -231,7 +246,7 @@ class AssignmentPatch(BaseModel):
     description: Optional[
         Annotated[str, StringConstraints(min_length=1, max_length=4096)]
     ] = None
-    deadline: Optional[AwareDatetime] = None
+    deadline: Optional[Deadline] = None
 
 
 class SubmissionStatus(StrEnum):

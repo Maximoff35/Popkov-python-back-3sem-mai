@@ -6,9 +6,10 @@ from uuid import UUID
 from fastapi import Depends, Path, Query
 
 from src.application.queries import ListParameters
+from src.schemas.models import MAX_USER_ID
 
 ResourceId = Annotated[UUID, Path(alias="id")]
-UserId = Annotated[int, Path(alias="id", ge=1)]
+UserId = Annotated[int, Path(alias="id", ge=1, le=MAX_USER_ID)]
 
 
 def get_list_parameters(

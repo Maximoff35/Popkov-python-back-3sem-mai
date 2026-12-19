@@ -98,12 +98,6 @@ async def create_submission(
 
     async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
-        cached = await get_idempotent(
-            repositories.idempotency, idempotency, current_user.id, body, Submission
-        )
-        if cached is not None:
-            return cached
-
         assignment = await find_assignment(repositories, assignment_id)
 
         course = await find_course(repositories, assignment.course_id)
@@ -112,6 +106,12 @@ async def create_submission(
 
         if current_user.id not in students:
             raise AccessDenied("Student is not enrolled in this course")
+
+        cached = await get_idempotent(
+            repositories.idempotency, idempotency, current_user.id, body, Submission
+        )
+        if cached is not None:
+            return cached
 
         previous_attempts = await repositories.submissions.count_attempts(
             assignment_id, current_user.id

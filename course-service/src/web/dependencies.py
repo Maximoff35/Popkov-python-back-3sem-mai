@@ -4,10 +4,14 @@ from typing import Annotated, cast
 from uuid import UUID
 
 from fastapi import Depends, Header, Request
+from pydantic import TypeAdapter, ValidationError
 
 from src.application.idempotency import IdempotencyRequest
 from src.application.ports import CourseCache, UnitOfWorkFactory
 from src.infrastructure.rate_limit import RedisSubmissionLimiter
+
+_STUDENT_ID = TypeAdapter(int)
+_RESOURCE_ID = TypeAdapter(UUID)
 
 
 def get_unit_of_work_factory(request: Request) -> UnitOfWorkFactory:
@@ -28,8 +32,17 @@ def get_submission_limiter(request: Request) -> RedisSubmissionLimiter:
 def get_idempotency_request(
     request: Request, key: Annotated[UUID, Header(alias="Idempotency-Key")]
 ) -> IdempotencyRequest:
-    """Read the operation scope and the required request header."""
-    return IdempotencyRequest(request.url.path, key)
+    """Keep the original URI format but normalize equivalent path IDs."""
+    params = request.path_params.copy()
+    for name, value in params.items():
+        adapter = _STUDENT_ID if name == "student_id" else _RESOURCE_ID
+        try:
+            params[name] = adapter.validate_python(value)
+        except ValidationError:
+            # Let FastAPI report invalid path parameters as usual.
+            continue
+    scope = request.scope["route"].path_format.format(**params)
+    return IdempotencyRequest(scope, key)
 
 
 SubmissionLimiterDep = Annotated[

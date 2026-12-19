@@ -16,7 +16,7 @@ from src.application.idempotency import (
     get_idempotent,
     save_idempotent,
 )
-from src.application.ports import UnitOfWorkFactory
+from src.application.ports import Repositories, UnitOfWorkFactory
 from src.application.queries import ListParameters, paginate
 from src.schemas.models import User, UserCreate, UserRole, Users, UserUpdate
 
@@ -114,6 +114,14 @@ async def get_user(
     return user
 
 
+async def _ensure_no_course_links(repositories: Repositories, user_id: int) -> None:
+    """A teacher or student must leave their courses before changing roles."""
+    if await repositories.enrollments.has_student(user_id) or any(
+        course.professor_id == user_id for course in await repositories.courses.list()
+    ):
+        raise Conflict("User is associated with a course")
+
+
 async def update_user(
     user_id: int,
     body: UserUpdate,
@@ -138,6 +146,14 @@ async def update_user(
 
         if user is None:
             raise ResourceNotFound("User not found")
+
+        if "role" in changes and changes["role"] != user.role:
+            if user.role == UserRole.ADMIN and not any(
+                other.role == UserRole.ADMIN and other.id != user_id
+                for other in await repositories.users.list()
+            ):
+                raise Conflict("Cannot demote the last administrator")
+            await _ensure_no_course_links(repositories, user_id)
 
         if "email" in changes and any(
             other.id != user_id and other.email.lower() == changes["email"].lower()
@@ -168,11 +184,7 @@ async def delete_user(
         if await repositories.users.get(user_id) is None:
             raise ResourceNotFound("User not found")
 
-        if any(
-            course.professor_id == user_id
-            for course in await repositories.courses.list()
-        ) or await repositories.enrollments.has_student(user_id):
-            raise Conflict("User is associated with a course")
+        await _ensure_no_course_links(repositories, user_id)
 
         await repositories.users.discard(user_id)
         await transaction.commit()

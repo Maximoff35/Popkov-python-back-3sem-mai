@@ -98,14 +98,14 @@ async def create_assignment(
 
     async with unit_of_work(write=True) as transaction:
         repositories = transaction.repositories
+        course = await find_course(repositories, course_id)
+        require_course_professor(course, current_user)
+
         cached = await get_idempotent(
             repositories.idempotency, idempotency, current_user.id, body, Assignment
         )
         if cached is not None:
             return cached
-
-        course = await find_course(repositories, course_id)
-        require_course_professor(course, current_user)
 
         now = datetime.now(timezone.utc)
 

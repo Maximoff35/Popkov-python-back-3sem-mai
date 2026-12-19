@@ -7,6 +7,7 @@ from fastapi import APIRouter, Path, Query
 
 from src.application import courses as use_cases
 from src.schemas.models import (
+    MAX_USER_ID,
     Course,
     CourseCreate,
     CoursePatch,
@@ -21,7 +22,7 @@ from src.web.security import AdminDep, CurrentUserDep
 
 router = APIRouter(prefix="/api/v1/courses", tags=["Courses"])
 
-StudentId = Annotated[int, Path(ge=1)]
+StudentId = Annotated[int, Path(ge=1, le=MAX_USER_ID)]
 
 
 @router.get("", response_model=Courses)
@@ -30,7 +31,7 @@ async def get_courses(
     current_user: CurrentUserDep,
     query: ListDep,
     status: CourseStatus | None = None,
-    professor_id: int | None = Query(default=None, ge=1),
+    professor_id: int | None = Query(default=None, ge=1, le=MAX_USER_ID),
 ) -> Courses:
     """Return accessible courses with filters and pagination."""
     return await use_cases.get_courses(
