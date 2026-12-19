@@ -1,0 +1,65 @@
+name: Course service CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: course-service
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install uv==0.12.17
+          uv sync --locked
+
+      - name: Lint and check types
+        run: |
+          uv run --locked ruff check src tests scripts migrations integration e2e
+          uv run --locked mypy src
+
+      - name: Run tests and require 75 percent coverage
+        run: uv run --locked pytest -q tests --cov=src --cov-report=term:skip-covered --cov-fail-under=75
+
+      - name: Test Redis with Testcontainers
+        run: uv run --locked pytest -q integration
+
+      - name: Generate temporary settings for the stack
+        run: |
+          uv run --locked python -m scripts.setup_local
+          echo 'DEV_BOOTSTRAP_ADMIN=true' >> .env
+
+      - name: Build image and start services
+        id: stack
+        working-directory: .
+        run: |
+          docker compose config --quiet
+          docker compose up --build -d --wait --wait-timeout 180
+          test "$(docker compose exec -T course-service id -u)" = "10001"
+
+      - name: Run end-to-end tests
+        run: uv run --locked pytest -q e2e
+
+      - name: Show container status on failure
+        if: failure() && steps.stack.outcome != 'skipped'
+        working-directory: .
+        run: docker compose ps -a
+
+      - name: Remove CI containers and temporary data
+        if: always() && steps.stack.outcome != 'skipped'
+        working-directory: .
+        run: docker compose down --volumes

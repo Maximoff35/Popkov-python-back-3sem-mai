@@ -1,0 +1,90 @@
+name: mai-lab8
+
+x-image: &image course-service/popkov:20261219
+x-database: &database sqlite+aiosqlite:////data/course.db
+
+# Both processes read the same SQLite file and use the same Redis broker.
+x-backend: &backend
+  image: *image
+  env_file: ./course-service/.env
+  environment:
+    APP__HOST: 0.0.0.0
+    APP__PORT: "8000"
+    DATABASE_URL: *database
+    GRADING_BACKEND: celery
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/1
+    GRADER_URL: http://grader:8899/grade
+    WEBHOOK_URL: http://course-service:8000/api/v1/webhooks/grader
+  volumes:
+    - course-data:/data
+  networks: [backend]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+    grader:
+      condition: service_healthy
+
+services:
+  course-service:
+    <<: *backend
+    build:
+      context: ./course-service
+      dockerfile: Dockerfile
+    pull_policy: build
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/service/', timeout=2).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  worker:
+    <<: *backend
+    pull_policy: never
+    command: ["celery", "-A", "src.infrastructure.celery_tasks:celery_app", "worker", "--pool=solo", "--concurrency=1", "--loglevel=INFO"]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "src.infrastructure.celery_tasks:celery_app", "inspect", "ping", "--timeout=3"]
+      interval: 20s
+      timeout: 10s
+      start_period: 15s
+      retries: 5
+
+  migrate:
+    image: *image
+    pull_policy: never
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: *database
+    volumes:
+      - course-data:/data
+    networks: [backend]
+
+  grader:
+    image: *image
+    pull_policy: never
+    command: ["uvicorn", "src.external_grader:app", "--host", "0.0.0.0", "--port", "8899"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8899/openapi.json', timeout=2).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+networks:
+  backend:
+
+volumes:
+  course-data:

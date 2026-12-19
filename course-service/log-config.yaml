@@ -15,8 +15,9 @@ handlers:
 loggers:
   src:
     level: DEBUG
+    propagate: false
     handlers: [ console ]
 
 root:
-  level:
-  INFO handlers: [ console ]
+  level: INFO
+  handlers: [ console ]

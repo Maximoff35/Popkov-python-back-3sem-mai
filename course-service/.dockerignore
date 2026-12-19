@@ -1,0 +1,18 @@
+# Only the dependency manifests and runtime files belong in the build context.
+**
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!log-config.yaml
+!openapi.yaml
+!src/
+!src/**
+!migrations/
+!migrations/**
+
+**/.env*
+**/*.db*
+**/*.sqlite*
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
