@@ -20,9 +20,54 @@ tags:
     description: Submission management
   - name: Reviews
     description: Review management
+  - name: Webhooks
+    description: Signed events from the grading service
 security:
   - bearerAuth: []
 paths:
+  /api/v1/webhooks/grader:
+    post:
+      tags: [Webhooks]
+      summary: Accept a signed grade once
+      description: >
+        Sign the ASCII timestamp, a dot and the raw JSON bytes with HMAC-SHA256.
+        Retries must keep the original event ID and payload. Sign again on delivery.
+      security: []
+      parameters:
+        - name: X-Webhook-Timestamp
+          in: header
+          required: true
+          schema: {type: string, description: Unix time in seconds}
+        - name: X-Webhook-Signature
+          in: header
+          required: true
+          schema: {type: string, pattern: '^sha256=[a-f0-9]{64}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeEvent'
+      responses:
+        '200':
+          description: Grade stored or identical event already processed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [duplicate]
+                properties:
+                  duplicate: {type: boolean}
+        '401':
+          description: Missing, invalid or expired signature
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          description: Webhook secret is not configured
   /api/v1/courses:
     get:
       tags: [Courses]
@@ -716,6 +761,14 @@ paths:
           $ref: '#/components/responses/ValidationError'
 components:
   schemas:
+    GradeEvent:
+      type: object
+      additionalProperties: false
+      required: [id, submission_id, score]
+      properties:
+        id: {type: string, format: uuid, description: Stable event ID}
+        submission_id: {type: string, format: uuid}
+        score: {type: integer, minimum: 0, maximum: 100}
     CourseStatus:
       type: string
       enum:

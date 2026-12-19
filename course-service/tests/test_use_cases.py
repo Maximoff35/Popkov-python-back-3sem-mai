@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
+import httpx
 import pytest
 
 from src.application.errors import Conflict, GradingUnavailable
@@ -14,7 +15,8 @@ from src.application.idempotency import IdempotencyRequest
 from src.application.ports import SubmissionAccepted
 from src.application.reviews import create_review
 from src.application.submissions import create_submission
-from src.infrastructure.grading import OutboxWorker
+from src.core.external_client import ExternalServiceClient
+from src.infrastructure.grading import HttpGrader, OutboxWorker
 from src.infrastructure.memory import MemoryRepository, MemoryState, MemoryStorage
 from src.schemas.models import (
     Assignment,
@@ -161,7 +163,7 @@ async def test_replay_and_second_delivery_do_not_grade_twice(scenario):
     worker = OutboxWorker(factory, grader, max_concurrency=2)
     await asyncio.gather(worker.drain(), worker.drain())
     await process_submission(factory, grader, SubmissionAccepted(first.id))
-    grader.evaluate.assert_awaited_once_with(first.content)
+    grader.evaluate.assert_awaited_once_with(first.content, submission_id=first.id)
 
     async with factory() as transaction:
         assert await transaction.repositories.outbox.list() == []
@@ -188,7 +190,8 @@ async def test_worker_releases_storage_during_grading_and_records_failure(scenar
     release = asyncio.Event()
     grader = AsyncMock()
 
-    async def fail_after_wait(_content):
+    async def fail_after_wait(_content, *, submission_id):
+        assert submission_id == submission.id
         started.set()
         await release.wait()
         raise GradingUnavailable("grading failed")
@@ -212,3 +215,48 @@ async def test_worker_releases_storage_during_grading_and_records_failure(scenar
         assert await transaction.repositories.scores.get(submission.id) is None
         stored = await transaction.repositories.submissions.get(submission.id)
         assert stored.status == SubmissionStatus.FAILED
+
+
+@pytest.mark.asyncio
+async def test_open_circuit_preserves_outbox_until_recovery(scenario, monkeypatch):
+    """A submission blocked by the circuit can be graded once it recovers."""
+    now = 0.0
+    monkeypatch.setattr("src.core.external_client.monotonic", lambda: now)
+    send = AsyncMock(
+        side_effect=[httpx.Response(503), httpx.Response(200, json={"score": 87})]
+    )
+    client = ExternalServiceClient(
+        "http://testserver/grade",
+        transport=httpx.MockTransport(send),
+        retries=0,
+        breaker_threshold=1,
+        breaker_cooldown=5,
+    )
+    grader = HttpGrader(client)
+    factory = scenario.storage.transaction
+    worker = OutboxWorker(factory, grader, max_concurrency=1, cooldown=5)
+    try:
+        await submit(scenario)
+        await worker.drain()
+        assert client.breaker.state == "OPEN"
+
+        pending = await submit(scenario)
+        await worker.drain()
+        send.assert_awaited_once()
+        async with factory() as transaction:
+            repos = transaction.repositories
+            assert await repos.outbox.list() == [SubmissionAccepted(pending.id)]
+            assert await repos.scores.get(pending.id) is None
+
+        now = 5.0
+        await worker.drain()
+        assert send.await_count == 2
+        assert client.breaker.state == "CLOSED"
+        async with factory() as transaction:
+            repos = transaction.repositories
+            assert await repos.outbox.list() == []
+            assert await repos.scores.get(pending.id) == 87
+            stored = await repos.submissions.get(pending.id)
+            assert stored.status == SubmissionStatus.COMPLETED
+    finally:
+        await grader.close()

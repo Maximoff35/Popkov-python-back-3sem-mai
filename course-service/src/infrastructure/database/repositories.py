@@ -14,6 +14,7 @@ from src.infrastructure.database.models import (
     Base,
     CourseModel,
     EnrollmentModel,
+    GradeEventModel,
     IdempotencyModel,
     OutboxModel,
     ReviewModel,
@@ -26,6 +27,7 @@ from src.schemas.models import (
     Assignment,
     Course,
     CourseStudents,
+    GradeEvent,
     Review,
     Submission,
     User,
@@ -90,6 +92,13 @@ class PydanticRepository(PrimaryKeyRepository[K, M], Generic[K, M, S]):
         else:
             for field, field_value in data.items():
                 setattr(current, field, field_value)
+
+
+class GradeEventRepository(PydanticRepository[UUID, GradeEventModel, GradeEvent]):
+    """Look up received notifications by event ID to recognize redelivery."""
+
+    model = GradeEventModel
+    schema = GradeEvent
 
 
 class ScoreRepository(PrimaryKeyRepository[UUID, ScoreModel]):

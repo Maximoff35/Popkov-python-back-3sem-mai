@@ -2,11 +2,16 @@
 
 import asyncio
 import logging
+from uuid import UUID
 
-from src.application.errors import GradingUnavailable
+from src.application.errors import GradingDeferred, GradingUnavailable
 from src.application.grading import process_submission
 from src.application.ports import Grader, SubmissionAccepted, UnitOfWorkFactory
-from src.core.external_client import ExternalServiceClient, ExternalServiceError
+from src.core.external_client import (
+    ExternalCircuitOpen,
+    ExternalServiceClient,
+    ExternalServiceError,
+)
 
 logger = logging.getLogger(__name__)
 POLL_INTERVAL = 0.05
@@ -18,10 +23,12 @@ class HttpGrader:
     def __init__(self, client: ExternalServiceClient) -> None:
         self._client = client
 
-    async def evaluate(self, content: str) -> int:
+    async def evaluate(self, content: str, *, submission_id: UUID | None = None) -> int:
         """Return a score or report that automatic grading is unavailable."""
         try:
-            return await self._client.evaluate(content)
+            return await self._client.evaluate(content, submission_id=submission_id)
+        except ExternalCircuitOpen as exc:
+            raise GradingDeferred from exc
         except ExternalServiceError as exc:
             raise GradingUnavailable from exc
 
@@ -34,16 +41,24 @@ class OutboxWorker:
     """Poll committed events and deliver them with bounded concurrency."""
 
     def __init__(
-        self, unit_of_work: UnitOfWorkFactory, grader: Grader, max_concurrency: int
+        self,
+        unit_of_work: UnitOfWorkFactory,
+        grader: Grader,
+        max_concurrency: int,
+        *,
+        cooldown: float = 10.0,
     ) -> None:
         self._unit_of_work = unit_of_work
         self._grader = grader
         self._max_concurrency = max_concurrency
         self._drain_lock = asyncio.Lock()
+        self._cooldown = cooldown
+        self._deferred = False
 
     async def drain(self) -> None:
         """Process one snapshot of pending events without overlapping another drain."""
         async with self._drain_lock:
+            self._deferred = False
             async with self._unit_of_work() as transaction:
                 pending = await transaction.repositories.outbox.list()
 
@@ -51,10 +66,14 @@ class OutboxWorker:
                 async with asyncio.TaskGroup() as group:
                     for event in pending[start : start + self._max_concurrency]:
                         group.create_task(self._deliver(event))
+                if self._deferred:
+                    break
 
     async def _deliver(self, event: SubmissionAccepted) -> None:
         try:
             await process_submission(self._unit_of_work, self._grader, event)
+        except GradingDeferred:
+            self._deferred = True
         # An unexpected error leaves the event pending for a later poll.
         except Exception:  # pylint: disable=broad-exception-caught
             logger.exception(
@@ -64,8 +83,13 @@ class OutboxWorker:
     async def run(self, stop: asyncio.Event) -> None:
         """Poll until shutdown and let the current work finish before closing."""
         while not stop.is_set():
-            await self.drain()
             try:
-                await asyncio.wait_for(stop.wait(), timeout=POLL_INTERVAL)
+                await self.drain()
+            except Exception:  # pylint: disable=broad-exception-caught
+                logger.exception("Could not poll the outbox")
+                self._deferred = True
+            try:
+                delay = self._cooldown if self._deferred else POLL_INTERVAL
+                await asyncio.wait_for(stop.wait(), timeout=delay)
             except TimeoutError:
                 continue

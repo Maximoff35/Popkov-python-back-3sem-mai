@@ -15,7 +15,8 @@ from src.web.api.reviews import router as reviews_router
 from src.web.api.submissions import assignment_router as submissions_assignment_router
 from src.web.api.submissions import submission_router
 from src.web.api.users import router as users_router
-from src.web.app import apply_openapi_errors, create_app
+from src.web.api.webhooks import router as webhooks_router
+from src.web.app import apply_openapi_contract, create_app
 from src.web.lifespans import lifespan_app
 from src.web.routers import service_router
 
@@ -35,8 +36,9 @@ if __name__ == "src.main":
         submissions_assignment_router,
         submission_router,
         reviews_router,
+        webhooks_router,
     )
     app = create_app(settings, routers, lifespan=lifespan_app)
     with open("openapi.yaml", encoding="utf-8") as f:
-        apply_openapi_errors(app, yaml.safe_load(f))
+        apply_openapi_contract(app, yaml.safe_load(f))
     logger.debug("Created app=%s", app)

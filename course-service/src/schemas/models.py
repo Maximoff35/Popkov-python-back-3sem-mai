@@ -268,6 +268,15 @@ class SubmissionCreate(BaseModel):
     content: Annotated[str, StringConstraints(min_length=1, max_length=10000)]
 
 
+class GradeEvent(BaseModel):
+    """A grading notification identified independently of its submission."""
+
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+    submission_id: UUID
+    score: int = Field(strict=True, ge=0, le=100)
+
+
 class Review(BaseModel):
     """Automatic and final grades with instructor feedback."""
 

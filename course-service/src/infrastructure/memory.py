@@ -13,7 +13,7 @@ from src.application.ports import (
     Repositories,
     SubmissionAccepted,
 )
-from src.schemas.models import Assignment, Course, Review, Submission, User
+from src.schemas.models import Assignment, Course, GradeEvent, Review, Submission, User
 
 K = TypeVar("K")
 V = TypeVar("V")
@@ -57,6 +57,7 @@ class MemoryState:
     reviews: dict[UUID, Review] = field(default_factory=dict)
     idempotency: dict[IdempotencyKey, IdempotencyRecord] = field(default_factory=dict)
     outbox: dict[UUID, SubmissionAccepted] = field(default_factory=dict)
+    grading_events: dict[UUID, GradeEvent] = field(default_factory=dict)
     next_user_id: int = 1
 
 
@@ -180,6 +181,7 @@ class MemoryUnitOfWork:
                 reviews=MemoryRepository(working.reviews),
                 idempotency=MemoryRepository(working.idempotency),
                 outbox=MemoryRepository(working.outbox),
+                grading_events=MemoryRepository(working.grading_events),
             )
         except BaseException:
             self._storage.lock.release()

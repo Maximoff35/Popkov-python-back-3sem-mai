@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from src.schemas.models import Assignment, Course, Review, Submission, User
+from src.schemas.models import Assignment, Course, GradeEvent, Review, Submission, User
 
 KeyT_contra = TypeVar("KeyT_contra", contravariant=True)
 ValueT = TypeVar("ValueT")
@@ -102,6 +102,7 @@ class Repositories:
     reviews: Repository[UUID, Review]
     idempotency: Repository[IdempotencyKey, IdempotencyRecord]
     outbox: Repository[UUID, SubmissionAccepted]
+    grading_events: Repository[UUID, GradeEvent]
 
 
 class UnitOfWork(Protocol):
@@ -139,5 +140,5 @@ class UnitOfWorkFactory(Protocol):
 class Grader(Protocol):
     """External scoring operation needed by the grading scenario."""
 
-    async def evaluate(self, content: str) -> int:
+    async def evaluate(self, content: str, *, submission_id: UUID | None = None) -> int:
         """Return the automatic score for the solution."""

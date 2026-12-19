@@ -48,8 +48,8 @@ def create_app(
     return app
 
 
-def apply_openapi_errors(app: FastAPI, contract: dict[str, Any]) -> None:
-    """Reuse the contract's error responses in FastAPI's OpenAPI document."""
+def apply_openapi_contract(app: FastAPI, contract: dict[str, Any]) -> None:
+    """Document errors and headers that are checked directly on the request."""
     schema = app.openapi()
     components = schema.setdefault("components", {})
     components.setdefault("schemas", {})["Error"] = contract["components"]["schemas"][
@@ -60,6 +60,9 @@ def apply_openapi_errors(app: FastAPI, contract: dict[str, Any]) -> None:
     for path, methods in contract["paths"].items():
         for method, operation in schema["paths"].get(path, {}).items():
             if method in methods:
+                for parameter in methods[method].get("parameters", []):
+                    if parameter.get("in") == "header":
+                        operation.setdefault("parameters", []).append(parameter)
                 for status, response in methods[method]["responses"].items():
                     if status.startswith(("4", "5")):
                         operation["responses"][status] = response

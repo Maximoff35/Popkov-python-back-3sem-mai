@@ -177,6 +177,18 @@ class ScoreModel(Base):
     score: Mapped[int] = mapped_column(nullable=False)
 
 
+class GradeEventModel(Base):
+    """A received grading notification, keyed by its sender's event ID."""
+
+    __tablename__ = "grading_events"
+    __table_args__ = (CheckConstraint("score >= 0 AND score <= 100"),)
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    submission_id: Mapped[UUID] = mapped_column(
+        ForeignKey("submissions.id"), nullable=False
+    )
+    score: Mapped[int] = mapped_column(nullable=False)
+
+
 class OutboxModel(Base):
     """A submission awaiting acknowledgment by the grading worker."""
 

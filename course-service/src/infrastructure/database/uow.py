@@ -25,6 +25,7 @@ def _repositories(session: AsyncSession) -> Repositories:
         reviews=db.ReviewRepository(session),
         idempotency=db.IdempotencyRepository(session),
         outbox=db.OutboxRepository(session),
+        grading_events=db.GradeEventRepository(session),
     )
 
 

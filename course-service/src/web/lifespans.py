@@ -79,10 +79,19 @@ async def lifespan_app(_app: FastAPI) -> AsyncIterator[None]:
             url=settings.grader_url,
             timeout=settings.grader_timeout,
             max_concurrency=settings.grader_max_concurrency,
+            retries=settings.grader_retries,
+            backoff=settings.grader_backoff,
+            breaker_threshold=settings.grader_breaker_threshold,
+            breaker_cooldown=settings.grader_breaker_cooldown,
         )
         adapter = HttpGrader(grader)
         resources.push_async_callback(adapter.close)
-        worker = OutboxWorker(unit_of_work, adapter, settings.grader_max_concurrency)
+        worker = OutboxWorker(
+            unit_of_work,
+            adapter,
+            settings.grader_max_concurrency,
+            cooldown=settings.grader_breaker_cooldown,
+        )
         _app.state.unit_of_work = unit_of_work
         _app.state.grader = grader
         _app.state.outbox_worker = worker

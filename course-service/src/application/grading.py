@@ -2,9 +2,14 @@
 
 from uuid import UUID
 
-from src.application.errors import GradingUnavailable, InconsistentState
+from src.application.errors import (
+    Conflict,
+    GradingUnavailable,
+    InconsistentState,
+    ResourceNotFound,
+)
 from src.application.ports import Grader, SubmissionAccepted, UnitOfWorkFactory
-from src.schemas.models import SubmissionStatus
+from src.schemas.models import GradeEvent, SubmissionStatus
 
 
 async def process_submission(
@@ -16,11 +21,42 @@ async def process_submission(
         return
 
     try:
-        score = await grader.evaluate(content)
+        score = await grader.evaluate(content, submission_id=event.submission_id)
     except GradingUnavailable:
         score = None
 
     await _finish_grading(unit_of_work, event.submission_id, score)
+
+
+async def receive_grade(unit_of_work: UnitOfWorkFactory, event: GradeEvent) -> bool:
+    """Record a signed event and its effects together. Return True on replay."""
+    async with unit_of_work(write=True) as transaction:
+        repos = transaction.repositories
+        previous = await repos.grading_events.get(event.id)
+        if previous is not None:
+            if event != previous:
+                raise Conflict("Event ID reused with different data")
+            return True
+
+        submission = await repos.submissions.get(event.submission_id)
+        if submission is None:
+            raise ResourceNotFound("Submission not found")
+
+        # The synchronous response and the webhook may arrive in either order.
+        score = await repos.scores.get(submission.id)
+        if score is not None and score != event.score:
+            raise Conflict("A different automatic score is already recorded")
+        if score is None:
+            await repos.scores.put(submission.id, event.score)
+        if submission.status != SubmissionStatus.COMPLETED:
+            await repos.submissions.put(
+                submission.id,
+                submission.model_copy(update={"status": SubmissionStatus.COMPLETED}),
+            )
+        await repos.grading_events.put(event.id, event)
+        await repos.outbox.discard(submission.id)
+        await transaction.commit()
+    return False
 
 
 async def _start_grading(

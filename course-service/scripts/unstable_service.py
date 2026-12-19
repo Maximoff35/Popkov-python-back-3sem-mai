@@ -1,0 +1,54 @@
+"""Loopback HTTP failure simulator for lab 6. Run with uvicorn on 127.0.0.1."""
+
+import asyncio
+import random
+import socket
+import sys
+from collections.abc import AsyncIterator
+
+import uvicorn
+from fastapi import FastAPI, Query, Response
+from fastapi.responses import StreamingResponse
+
+app = FastAPI(title="Unstable service")
+
+
+async def broken_body(delay: float) -> AsyncIterator[bytes]:
+    """Interrupt a chunked response after the client receives some data."""
+    yield b"1" * 1000
+    yield b"2" * 1000
+    await asyncio.sleep(delay)
+    raise ConnectionResetError("Simulated interruption")
+
+
+@app.get("/")
+async def probe(
+    status_code: int = Query(200, ge=200, le=599),
+    delay: float = Query(0, ge=0, le=60),
+    bet_on_fail: float = Query(0, ge=0, le=1),
+    broken_content: bool = False,
+    broken_stream: bool = False,
+    shutdown: bool = False,
+) -> Response:
+    """Only the disposable test process stops on an outage."""
+    if broken_stream:
+        return StreamingResponse(broken_body(delay), status_code=status_code)
+    await asyncio.sleep(delay)
+    if shutdown or random.random() < bet_on_fail:
+        if server := getattr(app.state, "test_server", None):
+            server.should_exit = True
+        return Response(status_code=503, headers={"Connection": "close"})
+    if broken_content:
+        # Announce one byte but end the response without sending it.
+        return Response(status_code=status_code, headers={"Content-Length": "1"})
+    return Response(status_code=status_code)
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["--test-child"]:
+    # Export an already listening port to pytest. Never signal the host process.
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        app.state.test_server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+        print(listener.getsockname()[1], flush=True)
+        app.state.test_server.run(sockets=[listener])
