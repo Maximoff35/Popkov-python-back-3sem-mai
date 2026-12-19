@@ -125,7 +125,11 @@ class ExternalServiceClient:
         self.backoff = backoff
         self.breaker = CircuitBreaker(breaker_threshold, breaker_cooldown)
         self.semaphore = asyncio.Semaphore(max_concurrency)
-        self.client = httpx.AsyncClient(timeout=timeout, transport=transport)
+        # Windows proxy settings may also route loopback traffic to a proxy.
+        local = httpx.URL(url).host in {"127.0.0.1", "::1", "localhost"}
+        self.client = httpx.AsyncClient(
+            timeout=timeout, transport=transport, trust_env=not local
+        )
 
     async def _request(self, send: SendRequest) -> httpx.Response:
         generation = self.breaker.enter()

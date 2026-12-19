@@ -73,6 +73,21 @@ async def test_success_and_retry(probe: Probe) -> None:
     assert server.server_state.total_requests == 3  # 200, 503, 503
 
 
+async def test_local_grader_works_with_an_unreachable_proxy(
+    probe: Probe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Use the production transport even when a global proxy is configured."""
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
+    monkeypatch.setenv("http_proxy", "http://127.0.0.1:1")
+    client = ExternalServiceClient(probe[0].url, retries=0)
+    try:
+        assert await client.probe() == 200
+    finally:
+        await client.close()
+
+
 async def test_delay_exceeds_timeout(probe: Probe) -> None:
     client, _ = probe
     with pytest.raises(ExternalServiceTimeout):
