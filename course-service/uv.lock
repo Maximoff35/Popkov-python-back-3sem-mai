@@ -2,12 +2,28 @@ version = 1
 revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
-    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.15' and sys_platform != 'emscripten'",
-    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform != 'emscripten'",
-    "python_full_version < '3.12'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform != 'emscripten' and extra != 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint'",
+    "python_full_version < '3.12' and extra != 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra == 'group-14-course-service-codegen' and extra != 'group-14-course-service-dev' and extra != 'group-14-course-service-lint'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra == 'group-14-course-service-codegen' and extra != 'group-14-course-service-dev' and extra != 'group-14-course-service-lint'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra == 'group-14-course-service-codegen' and extra != 'group-14-course-service-dev' and extra != 'group-14-course-service-lint'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra == 'group-14-course-service-codegen' and extra != 'group-14-course-service-dev' and extra != 'group-14-course-service-lint') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra == 'group-14-course-service-codegen' and extra != 'group-14-course-service-dev' and extra != 'group-14-course-service-lint')",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'group-14-course-service-codegen' and extra != 'group-14-course-service-lint'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'group-14-course-service-codegen' and extra != 'group-14-course-service-lint'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'group-14-course-service-codegen' and extra != 'group-14-course-service-lint'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform != 'emscripten' and extra != 'group-14-course-service-codegen' and extra != 'group-14-course-service-lint'",
+    "python_full_version < '3.12' and extra != 'group-14-course-service-codegen' and extra != 'group-14-course-service-lint'",
 ]
+conflicts = [[
+    { package = "course-service", group = "codegen" },
+    { package = "course-service", group = "lint" },
+], [
+    { package = "course-service", group = "codegen" },
+    { package = "course-service", group = "dev" },
+]]
 
 [[package]]
 name = "aiosqlite"
@@ -68,11 +84,20 @@ version = "4.15.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "idna" },
-    { name = "typing-extensions", marker = "python_full_version < '3.15'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a9/d2/f4d173e22df740bc37b1db102b386ba719b66e95b0f0d751f556b387e6d2/anyio-4.15.1.tar.gz", hash = "sha256:9f28306018cbd6d329e64a36d58256edff76dd996fe423bc957326e578b82a94", size = 276966, upload-time = "2026-09-05T10:42:39.44Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/12/b8/4bd346e22b28902df4d651910f5242c28d84e4a5c2435ca5c3f797ed7e2e/anyio-4.15.1-py3-none-any.whl", hash = "sha256:6152fdbbf9a77fdec97731721bebf7c4c44f7c29b424b0065826173efc7ed101", size = 132079, upload-time = "2026-09-05T10:42:37.923Z" },
+]
+
+[[package]]
+name = "argcomplete"
+version = "3.9.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/81/49/ed5eda857def796df933e7f09e44af15f585408f5baa80fe0415197ff751/argcomplete-3.9.3.tar.gz", hash = "sha256:4a5c5e3fa695b75c0d8691c9240d9720c076f22590009f34f3ee5695f8bef138", size = 85500, upload-time = "2026-12-19T04:48:11.358Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9a/7a/e32fbe6c4ef02934fa1188035039d5bc9d5b8928c8e8d4f74ab78bd31e9c/argcomplete-3.9.3-py3-none-any.whl", hash = "sha256:ef2964bcf8ec0b46015be696bf5fa2ad78e2f3b176163da58a0439f01a11cc3b", size = 45288, upload-time = "2026-12-19T04:48:10.239Z" },
 ]
 
 [[package]]
@@ -162,7 +187,7 @@ name = "bidict"
 version = "0.24.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "typing-extensions", marker = "python_full_version < '3.12'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.12' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a8/f2/8d2dd8276ca05e1f5157b6a0d34efb2f585f47a0fbed61e8aad04b221f0b/bidict-0.24.1.tar.gz", hash = "sha256:4dca6c17f0b01700e9f24359daa5ebabf7be022d99f4cb2a257b6af2a5076c88", size = 30818, upload-time = "2026-08-25T23:45:52.214Z" }
 wheels = [
@@ -183,12 +208,13 @@ name = "black"
 version = "26.5.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click" },
-    { name = "mypy-extensions" },
-    { name = "packaging" },
-    { name = "pathspec" },
-    { name = "platformdirs" },
-    { name = "pytokens" },
+    { name = "click", version = "8.1.8", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.12' and extra == 'group-14-course-service-codegen') or (sys_platform != 'emscripten' and extra == 'group-14-course-service-codegen') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "click", version = "8.5.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "mypy-extensions", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or extra != 'group-14-course-service-codegen' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "packaging", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or extra != 'group-14-course-service-codegen' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "pathspec", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or extra != 'group-14-course-service-codegen' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "platformdirs", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or extra != 'group-14-course-service-codegen' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "pytokens", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or extra != 'group-14-course-service-codegen' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c0/37/5628dd55bf2b34257fc7603f0fe97c40e3aaf24265f416a9c85c95ca1436/black-26.5.1.tar.gz", hash = "sha256:dd321f668053961824bcc1be1cc1df748b2d7e4fa28086b08331e577b0100a73", size = 679439, upload-time = "2026-05-18T16:53:36.107Z" }
 wheels = [
@@ -274,18 +300,56 @@ wheels = [
 
 [[package]]
 name = "celery"
+version = "5.6.3"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
+]
+dependencies = [
+    { name = "billiard", marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click", version = "8.1.8", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click-didyoumean", marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click-plugins", marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click-repl", marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "kombu", marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "python-dateutil", marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "tzlocal", marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "vine", marker = "extra == 'group-14-course-service-codegen'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e8/b4/a1233943ab5c8ea05fb877a88a0a0622bf47444b99e4991a8045ac37ea1d/celery-5.6.3.tar.gz", hash = "sha256:177006bd2054b882e9f01be59abd8529e88879ef50d7918a7050c5a9f4e12912", size = 1742243, upload-time = "2026-03-26T12:14:51.76Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cf/c9/6eccdda96e098f7ae843162db2d3c149c6931a24fda69fe4ab84d0027eb5/celery-5.6.3-py3-none-any.whl", hash = "sha256:0808f42f80909c4d5833202360ffafb2a4f83f4d8e23e1285d926610e9a7afa6", size = 451235, upload-time = "2026-03-26T12:14:49.491Z" },
+]
+
+[package.optional-dependencies]
+redis = [
+    { name = "kombu", extra = ["redis"], marker = "extra == 'group-14-course-service-codegen'" },
+]
+
+[[package]]
+name = "celery"
 version = "5.7.0"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform != 'emscripten'",
+    "python_full_version < '3.12'",
+]
 dependencies = [
-    { name = "billiard" },
-    { name = "click" },
-    { name = "click-didyoumean" },
-    { name = "click-plugins" },
-    { name = "click-repl" },
-    { name = "kombu" },
-    { name = "python-dateutil" },
-    { name = "tzlocal" },
-    { name = "vine" },
+    { name = "billiard", marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "click", version = "8.5.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "click-didyoumean", marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "click-plugins", marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "click-repl", marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "kombu", marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "python-dateutil", marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "tzlocal", marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
+    { name = "vine", marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ef/f7/166bfd22cbd0dd4f77715ddd207881c1332cd1f304d79b1a123aff7cdf10/celery-5.7.0.tar.gz", hash = "sha256:6a5dfcf6662287204f009a02002b9e66c83d4105e47ebabdc7079108772fc6f0", size = 2075113, upload-time = "2026-11-05T15:14:24.027Z" }
 wheels = [
@@ -294,7 +358,7 @@ wheels = [
 
 [package.optional-dependencies]
 redis = [
-    { name = "kombu", extra = ["redis"] },
+    { name = "kombu", extra = ["redis"], marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
 ]
 
 [[package]]
@@ -311,7 +375,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -553,8 +617,33 @@ wheels = [
 
 [[package]]
 name = "click"
+version = "8.1.8"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
+]
+dependencies = [
+    { name = "colorama", marker = "(sys_platform == 'win32' and extra == 'group-14-course-service-codegen') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b9/2e/0090cbf739cee7d23781ad4b89a9894a41538e4fcf4c31dcdd705b78eb8b/click-8.1.8.tar.gz", hash = "sha256:ed53c9d8990d83c2a27deae68e4ee337473f6330c040a31d4225c9574d16096a", size = 226593, upload-time = "2024-12-21T18:38:44.339Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7e/d4/7ebdbd03970677812aac39c869717059dbb71a4cfc033ca6e5221787892c/click-8.1.8-py3-none-any.whl", hash = "sha256:63c132bbbed01578a06712a2d1f497bb62d9c1c0d329b7903a866228027263b2", size = 98188, upload-time = "2024-12-21T18:38:41.666Z" },
+]
+
+[[package]]
+name = "click"
 version = "8.5.0"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform != 'emscripten'",
+    "python_full_version < '3.12'",
+]
 sdist = { url = "https://files.pythonhosted.org/packages/c7/0e/7fa0ef50764b67090eca4114772a2abf8b6148198475e54c660b97caeee6/click-8.5.0.tar.gz", hash = "sha256:ba0d2089de75ea0310e2dde03160e6ca10009947fb95a182f9b54021bb272e34", size = 382235, upload-time = "2026-08-26T13:33:14.56Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/58/50/6c0d534c5f134586a8e1ba4e330569e32f057e33372ae556463212fb4cd3/click-8.5.0-py3-none-any.whl", hash = "sha256:255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360", size = 125251, upload-time = "2026-08-26T13:33:12.928Z" },
@@ -565,7 +654,8 @@ name = "click-didyoumean"
 version = "0.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click" },
+    { name = "click", version = "8.1.8", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click", version = "8.5.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/30/ce/217289b77c590ea1e7c24242d9ddd6e249e52c795ff10fac2c50062c48cb/click_didyoumean-0.3.1.tar.gz", hash = "sha256:4f82fdff0dbe64ef8ab2279bd6aa3f6a99c3b28c05aa09cbfc07c9d7fbb5a463", size = 3089, upload-time = "2024-03-24T08:22:07.499Z" }
 wheels = [
@@ -577,7 +667,8 @@ name = "click-plugins"
 version = "1.1.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click" },
+    { name = "click", version = "8.1.8", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click", version = "8.5.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c3/a4/34847b59150da33690a36da3681d6bbc2ec14ee9a846bc30a6746e5984e4/click_plugins-1.1.1.2.tar.gz", hash = "sha256:d7af3984a99d243c131aa1a828331e7630f4a88a9741fd05c927b204bcf92261", size = 8343, upload-time = "2025-06-25T00:47:37.555Z" }
 wheels = [
@@ -589,7 +680,8 @@ name = "click-repl"
 version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click" },
+    { name = "click", version = "8.1.8", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click", version = "8.5.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
     { name = "prompt-toolkit" },
     { name = "typing-extensions" },
 ]
@@ -623,7 +715,8 @@ source = { virtual = "." }
 dependencies = [
     { name = "aiosqlite" },
     { name = "alembic" },
-    { name = "celery", extra = ["redis"] },
+    { name = "celery", version = "5.6.3", source = { registry = "https://pypi.org/simple" }, extra = ["redis"], marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "celery", version = "5.7.0", source = { registry = "https://pypi.org/simple" }, extra = ["redis"], marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "pydantic", extra = ["email"] },
@@ -637,10 +730,13 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+codegen = [
+    { name = "fastapi-code-generator" },
+]
 dev = [
     { name = "black" },
     { name = "httpx2" },
-    { name = "isort" },
+    { name = "isort", version = "9.0.1", source = { registry = "https://pypi.org/simple" } },
     { name = "locust" },
     { name = "mypy" },
     { name = "pylint" },
@@ -649,12 +745,12 @@ dev = [
     { name = "pytest-cov" },
     { name = "radon" },
     { name = "ruff" },
-    { name = "testcontainers", extra = ["redis"] },
+    { name = "testcontainers", extra = ["redis"], marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
     { name = "types-pyyaml" },
 ]
 lint = [
     { name = "black" },
-    { name = "isort" },
+    { name = "isort", version = "9.0.1", source = { registry = "https://pypi.org/simple" } },
     { name = "mypy" },
     { name = "pylint" },
     { name = "radon" },
@@ -688,6 +784,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+codegen = [{ name = "fastapi-code-generator", specifier = "==0.8.1" }]
 dev = [
     { name = "black", specifier = "==26.5.1" },
     { name = "httpx2", specifier = "==2.13.0" },
@@ -837,7 +934,31 @@ wheels = [
 
 [package.optional-dependencies]
 toml = [
-    { name = "tomli", marker = "python_full_version <= '3.11'" },
+    { name = "tomli", marker = "python_full_version <= '3.11' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+]
+
+[[package]]
+name = "datamodel-code-generator"
+version = "0.65.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "argcomplete" },
+    { name = "black", marker = "sys_platform != 'emscripten'" },
+    { name = "genson" },
+    { name = "inflect" },
+    { name = "isort", version = "8.0.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'emscripten'" },
+    { name = "jinja2" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/98/0e/5912b493a114591ebf66530fecda0f4a5e0e746ab7ea30f6da15de460e21/datamodel_code_generator-0.65.1.tar.gz", hash = "sha256:65471eaa32753d738f0e7ff8e0db3ac1fbc97ff64e393cd8df427eed77e86661", size = 1418449, upload-time = "2026-06-25T09:32:26.482Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c7/30/c911d29d3ce3e1d3e3a4fa7dbf39b9bdef8135094dba320edb4e2b568fb5/datamodel_code_generator-0.65.1-py3-none-any.whl", hash = "sha256:ca1dd498c54679841cd0541a09edd5f2ee2021a455f225c61a38a166c0db5d22", size = 407906, upload-time = "2026-06-25T09:32:24.906Z" },
+]
+
+[package.optional-dependencies]
+http = [
+    { name = "httpx" },
 ]
 
 [[package]]
@@ -863,7 +984,7 @@ name = "docker"
 version = "7.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pywin32", marker = "sys_platform == 'win32'" },
+    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
     { name = "requests" },
     { name = "urllib3" },
 ]
@@ -902,12 +1023,30 @@ wheels = [
 ]
 
 [[package]]
+name = "fastapi-code-generator"
+version = "0.8.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click", version = "8.1.8", source = { registry = "https://pypi.org/simple" } },
+    { name = "datamodel-code-generator", extra = ["http"], marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "jinja2" },
+    { name = "pydantic" },
+    { name = "pysnooper" },
+    { name = "typer" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c2/10/53b806d94ac0f392bd58cd79dacb2bec25b106601daf58cf6200f6005859/fastapi_code_generator-0.8.1.tar.gz", hash = "sha256:1090acac5b5c9ec7f523aa811af0b8e94ddd8392791ec6f6b64c76b976f849c6", size = 61433, upload-time = "2026-07-01T09:39:53.923Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/03/7f/ea112ec43f75289e9a2e5cf254718ba19cd127c34cf4ca5f423598778d1f/fastapi_code_generator-0.8.1-py3-none-any.whl", hash = "sha256:8182f85afc0d5d0b47fa2b7d7866e97c431a7e5323ac23434bb9669bc8b15e81", size = 30598, upload-time = "2026-07-01T09:39:52.428Z" },
+]
+
+[[package]]
 name = "flask"
 version = "3.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "blinker" },
-    { name = "click" },
+    { name = "click", version = "8.1.8", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click", version = "8.5.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
     { name = "itsdangerous" },
     { name = "jinja2" },
     { name = "markupsafe" },
@@ -945,12 +1084,21 @@ wheels = [
 ]
 
 [[package]]
+name = "genson"
+version = "1.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f8/53/de162dc8e03fccd9ebe59d17c7812378fe8bd2b604f6b1b94d00165140ac/genson-1.4.0.tar.gz", hash = "sha256:bc7f1c1bae87a21ca44d81149aec95a3f4468d676de9b8b08caa064f3c50b3da", size = 47908, upload-time = "2026-07-06T08:21:50.331Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/16/02/767f744ab6d4cb7761e5008acc3d534b7a0481af62563d52e391fbcb2140/genson-1.4.0-py3-none-any.whl", hash = "sha256:03bc71bbe52defde70660cc4dcd1ea1097997da5a1cbb90a9dbd3acc7c9e1b65", size = 24484, upload-time = "2026-07-06T08:21:49.046Z" },
+]
+
+[[package]]
 name = "gevent"
 version = "26.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "platform_python_implementation == 'CPython' and sys_platform == 'win32'" },
-    { name = "greenlet", marker = "platform_python_implementation == 'CPython'" },
+    { name = "cffi", marker = "(platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_python_implementation != 'CPython' and extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (platform_python_implementation != 'CPython' and extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint') or (sys_platform != 'win32' and extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (sys_platform != 'win32' and extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "greenlet", marker = "platform_python_implementation == 'CPython' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
     { name = "zope-event" },
     { name = "zope-interface" },
 ]
@@ -1175,8 +1323,8 @@ name = "httpcore2"
 version = "2.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11" },
-    { name = "truststore" },
+    { name = "h11", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "truststore", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/15/8c/e925b1c92018abb3a1863ce1549d76d2381e334d21d65d4ac8f65dabd78a/httpcore2-2.13.0.tar.gz", hash = "sha256:2adc8be4fb285fbcd6d894298db3b52c177e74b6674eda3a76bd36be3292a3db", size = 67740, upload-time = "2026-09-14T14:18:04.717Z" }
 wheels = [
@@ -1203,12 +1351,12 @@ name = "httpx2"
 version = "2.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "sys_platform != 'emscripten'" },
-    { name = "httpcore2", marker = "sys_platform != 'emscripten'" },
-    { name = "httpx2-jsfetch", marker = "python_full_version >= '3.12' and sys_platform == 'emscripten'" },
+    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "httpx2-jsfetch", marker = "(python_full_version >= '3.12' and sys_platform == 'emscripten') or (python_full_version < '3.12' and extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (python_full_version < '3.12' and extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint') or (sys_platform != 'emscripten' and extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (sys_platform != 'emscripten' and extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
     { name = "idna" },
-    { name = "truststore", marker = "sys_platform != 'emscripten'" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
+    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/b9/a0/e9deef4654132857b5a5dbe4eddd0ac59c2814500e11f2f5044cd81103ee/httpx2-2.13.0.tar.gz", hash = "sha256:81bd07dc67a3701729ef1f777a3c00c915d4539604fdb5afd327f8682f6b7b44", size = 100290, upload-time = "2026-09-14T14:18:05.486Z" }
 wheels = [
@@ -1234,6 +1382,20 @@ wheels = [
 ]
 
 [[package]]
+name = "inflect"
+version = "7.6.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "jaraco-functools" },
+    { name = "more-itertools" },
+    { name = "typeguard" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9b/4e/2836918b501ac34bf42c14dabc039ed83ce8a81bb5711e3ee4f526deedce/inflect-7.6.0.tar.gz", hash = "sha256:b46875b50534a7cd5fcfb5a7c971bb93fe68948c43ca53e9833bd1e1a69221bd", size = 83035, upload-time = "2026-10-21T18:03:37.146Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d6/b1/819d4158942c33d7eaa241c5d2e49ece9825dc4a8d0c72e8edd2813c0dd1/inflect-7.6.0-py3-none-any.whl", hash = "sha256:9fefad5c0c174d8a38f8c33d3033817e38fca8475f7f226c62efc39d46c83e8a", size = 37777, upload-time = "2026-10-21T18:03:35.928Z" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1244,8 +1406,28 @@ wheels = [
 
 [[package]]
 name = "isort"
+version = "8.0.1"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform != 'emscripten'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ef/7c/ec4ab396d31b3b395e2e999c8f46dec78c5e29209fac49d1f4dace04041d/isort-8.0.1.tar.gz", hash = "sha256:171ac4ff559cdc060bcfff550bc8404a486fee0caab245679c2abe7cb253c78d", size = 769592, upload-time = "2026-02-28T10:08:20.685Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3e/95/c7c34aa53c16353c56d0b802fba48d5f5caa2cdee7958acbcb795c830416/isort-8.0.1-py3-none-any.whl", hash = "sha256:28b89bc70f751b559aeca209e6120393d43fbe2490de0559662be7a9787e3d75", size = 89733, upload-time = "2026-02-28T10:08:19.466Z" },
+]
+
+[[package]]
+name = "isort"
 version = "9.0.1"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform != 'emscripten'",
+    "python_full_version < '3.12'",
+]
 dependencies = [
     { name = "mypy-extensions" },
 ]
@@ -1295,6 +1477,18 @@ wheels = [
 ]
 
 [[package]]
+name = "jaraco-functools"
+version = "4.6.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "more-itertools" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/6c/1f/c23395957d41ccf27c4e535c3d334c4051e5395b3752057ba4cbaec35c56/jaraco_functools-4.6.0.tar.gz", hash = "sha256:880c577ec9720b3a052d5bc611fb9f2269b3d87902ef42440df443b88e443280", size = 20837, upload-time = "2026-07-14T01:28:02.544Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/02/36/ecc85bc96c273dc8a11273ed4782272975e6338d4a3e9228621175edf0e3/jaraco_functools-4.6.0-py3-none-any.whl", hash = "sha256:99e3dc0060c5cbe8fcd1cdb36258e2a65ca40f1566b2033b12abb1bb44dd3c30", size = 11677, upload-time = "2026-07-14T01:28:01.59Z" },
+]
+
+[[package]]
 name = "jinja2"
 version = "3.1.6"
 source = { registry = "https://pypi.org/simple" }
@@ -1312,7 +1506,7 @@ version = "5.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "amqp" },
-    { name = "tzdata", marker = "sys_platform == 'win32'" },
+    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
     { name = "vine" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/57/31/3e632ebce43c684dcc6eead4660b33307e6153be87e33c14e1ed9875deff/kombu-5.7.0.tar.gz", hash = "sha256:31e62fdfd2381caa3422f8e02b84a491d9a2180ddda74507b57f4cb1e1c2c2c9", size = 627051, upload-time = "2026-11-03T05:58:33.446Z" }
@@ -1458,10 +1652,10 @@ dependencies = [
     { name = "pytest" },
     { name = "python-engineio" },
     { name = "python-socketio", extra = ["client"] },
-    { name = "pywin32", marker = "sys_platform == 'win32'" },
+    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
     { name = "pyzmq" },
     { name = "requests" },
-    { name = "typing-extensions", marker = "python_full_version < '3.12'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.12' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
     { name = "werkzeug" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/bd/b5/e7a5db1723dfa60a5278e5936d3c06ef28cda03d948b3134c1a2ae622693/locust-2.46.5.tar.gz", hash = "sha256:f47cbde638f4a1d8c2d2693867fbc1bd8331dfebfca8c31e042e61199ab59ffa", size = 1478667, upload-time = "2026-09-07T06:53:49.656Z" }
@@ -1491,6 +1685,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/35/24/cd70d5ae6d35962be752feccb7dca80b5e0c2d450e995b16abd6275f3296/mando-0.7.1.tar.gz", hash = "sha256:18baa999b4b613faefb00eac4efadcf14f510b59b924b66e08289aa1de8c3500", size = 37868, upload-time = "2022-02-24T08:12:27.316Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d2/f0/834e479e47e499b6478e807fb57b31cc2db696c4db30557bb6f5aea4a90b/mando-0.7.1-py2.py3-none-any.whl", hash = "sha256:26ef1d70928b6057ee3ca12583d73c63e05c49de8972d620c278a7b206581a8a", size = 28149, upload-time = "2022-02-24T08:12:25.24Z" },
+]
+
+[[package]]
+name = "markdown-it-py"
+version = "4.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "mdurl" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d6/42/7307c420a8571c10f5a10ecc9f5cccbb433093f4ba69e03f32efb09e05e6/markdown_it_py-4.4.0.tar.gz", hash = "sha256:fd3818d620986c906b06e15cd8d2013a55fe58c948ce1fe6f2ebf926145a0503", size = 266697, upload-time = "2026-12-16T14:30:19.294Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/18/9e/fe8e0e95757f448e97099819bdfcd0efeea28b85abb4944c13fa9165fe16/markdown_it_py-4.4.0-py3-none-any.whl", hash = "sha256:54aabf22be5c222fb6267aa11bed4c616658c7cee1ba0dc9bd87a1e3258395ad", size = 100181, upload-time = "2026-12-16T14:30:17.97Z" },
 ]
 
 [[package]]
@@ -1574,6 +1780,24 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e7/ff/0ffefdcac38932a54d2b5eed4e0ba8a408f215002cd178ad1df0f2806ff8/mccabe-0.7.0.tar.gz", hash = "sha256:348e0240c33b60bbdf4e523192ef919f28cb2c3d7d5c7794f74009290f236325", size = 9658, upload-time = "2022-01-24T01:14:51.113Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/27/1a/1f68f9ba0c207934b35b86a8ca3aad8395a3d6dd7921c0686e23853ff5a9/mccabe-0.7.0-py2.py3-none-any.whl", hash = "sha256:6c2d30ab6be0e4a46919781807b4f0d834ebdd6c6e3dca0bda5a15f863427b6e", size = 7350, upload-time = "2022-01-24T01:14:49.62Z" },
+]
+
+[[package]]
+name = "mdurl"
+version = "0.1.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec958cb99bd3efefba235e65cdeb9c84d24a8293ba1d90/mdurl-0.1.2.tar.gz", hash = "sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba", size = 8729, upload-time = "2022-08-14T12:40:10.846Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl", hash = "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8", size = 9979, upload-time = "2022-08-14T12:40:09.779Z" },
+]
+
+[[package]]
+name = "more-itertools"
+version = "11.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/52/b8/c63995bebbb9ac9c059350e0fb8c82c2420c85aeca7d34e40aecf3df9281/more_itertools-11.2.1.tar.gz", hash = "sha256:cbf08fd0af284dc69718b9b76a8e6203df624d70209ea511e4219d350c856f63", size = 154133, upload-time = "2026-10-14T18:50:30.407Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5d/57/3c4b1c6f2e0cc29ba023802458ea3d2a996f87085559e4a5f2192d549532/more_itertools-11.2.1-py3-none-any.whl", hash = "sha256:35a7377edd1dd6608dcb2cdf534ded55ea32d49448875ad042cd3f879fb1ded0", size = 74405, upload-time = "2026-10-14T18:50:29.116Z" },
 ]
 
 [[package]]
@@ -1977,7 +2201,7 @@ dependencies = [
     { name = "astroid" },
     { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "dill" },
-    { name = "isort" },
+    { name = "isort", version = "9.0.1", source = { registry = "https://pypi.org/simple" } },
     { name = "mccabe" },
     { name = "platformdirs" },
     { name = "tomlkit" },
@@ -1988,11 +2212,20 @@ wheels = [
 ]
 
 [[package]]
+name = "pysnooper"
+version = "1.2.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d2/4a/be3c144f58de6b78911c417cc4a3b3fe5eb6d13cae4c12daf3ca17a8d473/pysnooper-1.2.3.tar.gz", hash = "sha256:1fa1425444a7af45108aaed860b5ca8b62b25bba25b0b037c059ba353d8f1e74", size = 46283, upload-time = "2025-05-31T23:22:46.786Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/69/87/df62c8a998216e6749b67d548dae0967906036c61457510ef49667927c49/PySnooper-1.2.3-py2.py3-none-any.whl", hash = "sha256:546372f0e72da89f8d1b89e758b7c05a478d65288569a1ca2cc1620e7b1b1944", size = 15086, upload-time = "2025-05-31T23:22:45.745Z" },
+]
+
+[[package]]
 name = "pytest"
 version = "9.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -2009,7 +2242,7 @@ version = "1.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pytest" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/43/7c/d36d04db312ecf4298932ef77e6e4a9e8ad017906e24e34f0b0c361a2473/pytest_asyncio-1.4.0.tar.gz", hash = "sha256:c6c0d2259945122819f171a32ecea2c349ead889ee28176caaf492143424be42", size = 58514, upload-time = "2026-05-26T09:56:04.083Z" }
 wheels = [
@@ -2198,7 +2431,7 @@ name = "pyzmq"
 version = "27.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "implementation_name == 'pypy'" },
+    { name = "cffi", marker = "implementation_name == 'pypy' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e7/8d/5b3d5631c2f4b4b8862f64cd0c9eb777b5710eeb5125b4be8dd0a200a4c0/pyzmq-27.2.0.tar.gz", hash = "sha256:54d4259d1bfae24ecdb5ca79f7acc2eac6c286a02d6a0ae617797cb45f0726d3", size = 292316, upload-time = "2026-08-20T19:08:21.19Z" }
 wheels = [
@@ -2275,7 +2508,7 @@ name = "redis"
 version = "7.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "async-timeout", marker = "python_full_version < '3.11.3'" },
+    { name = "async-timeout", marker = "python_full_version < '3.11.3' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/51/93/05e7d4a65285066a74f48697f9b9cde5cfce71398033d69ed83c3d98f5c9/redis-7.4.1.tar.gz", hash = "sha256:1a1df5067062cf7cbe677994e391f8ee0840f499d370f1a71266e0dd3aa9308e", size = 4945742, upload-time = "2026-06-05T09:10:06.703Z" }
 wheels = [
@@ -2295,6 +2528,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ac/c3/e2a2b89f2d3e2179abd6d00ebd70bff6273f37fb3e0cc209f48b39d00cbf/requests-2.34.2.tar.gz", hash = "sha256:f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed", size = 142856, upload-time = "2026-05-14T19:25:27.735Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl", hash = "sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0", size = 73075, upload-time = "2026-05-14T19:25:26.443Z" },
+]
+
+[[package]]
+name = "rich"
+version = "15.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "markdown-it-py" },
+    { name = "pygments" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c0/8f/0722ca900cc807c13a6a0c696dacf35430f72e0ec571c4275d2371fca3e9/rich-15.0.0.tar.gz", hash = "sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36", size = 230680, upload-time = "2026-04-12T08:24:00.75Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl", hash = "sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb", size = 310654, upload-time = "2026-04-12T08:24:02.83Z" },
 ]
 
 [[package]]
@@ -2323,6 +2569,15 @@ wheels = [
 ]
 
 [[package]]
+name = "shellingham"
+version = "1.5.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/58/15/8b3609fd3830ef7b27b655beb4b4e9c62313a4e8da8c676e142cc210d58e/shellingham-1.5.4.tar.gz", hash = "sha256:8dbca0739d487e5bd35ab3ca4b36e11c4078f3a234bfce294b0a0291363404de", size = 10310, upload-time = "2023-10-24T04:13:40.426Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl", hash = "sha256:7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686", size = 9755, upload-time = "2023-10-24T04:13:38.866Z" },
+]
+
+[[package]]
 name = "simple-websocket"
 version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2348,7 +2603,7 @@ name = "sqlalchemy"
 version = "2.0.54"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "greenlet", marker = "platform_machine == 'AMD64' or platform_machine == 'WIN32' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'ppc64le' or platform_machine == 'win32' or platform_machine == 'x86_64'" },
+    { name = "greenlet", marker = "platform_machine == 'AMD64' or platform_machine == 'WIN32' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'ppc64le' or platform_machine == 'win32' or platform_machine == 'x86_64' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/29/9c/271aa905cf2964f841371a97f3e63ab692bf51b4423d0491e67bc7f64037/sqlalchemy-2.0.54.tar.gz", hash = "sha256:baa8521e8ee9f24e75dfc7aaabc08020e551ef0d48d7c3e3536f5cddf277586b", size = 9969559, upload-time = "2026-09-15T21:06:57.337Z" }
@@ -2397,7 +2652,7 @@ version = "1.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7b/2b/3850dc6bf7ef71b088962eba31dafc6cffd2f96e577ebb0bb316df96da3e/starlette-1.7.0.tar.gz", hash = "sha256:c79f74ea63cff761804fbbfb182f1e0b440c2d07b164d24700c5a1bab5d6ff5d", size = 2736246, upload-time = "2026-09-23T07:30:26.35Z" }
 wheels = [
@@ -2498,6 +2753,34 @@ wheels = [
 ]
 
 [[package]]
+name = "typeguard"
+version = "4.7.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ae/ca/e9b1db4efec88d2d1ee8f0f6ba6319cec0ae1194762b6909c9cd7abcfafa/typeguard-4.7.0.tar.gz", hash = "sha256:060e0465dd9e0429301f5f9fa6b39d53de271e9415de85461037b4631a7e6f2c", size = 88483, upload-time = "2026-12-06T16:49:27.502Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d3/1e/c766744774d5cdf7733f183b52941ca80e201e9f523900aceb00d832bdb1/typeguard-4.7.0-py3-none-any.whl", hash = "sha256:18464521f97ed12123218be0feaa0ede5ec4e55c09ee30ebe3ada7b2266d5674", size = 38022, upload-time = "2026-12-06T16:49:26.062Z" },
+]
+
+[[package]]
+name = "typer"
+version = "0.29.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "annotated-doc" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "pydantic" },
+    { name = "rich" },
+    { name = "shellingham" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a8/84/3551659d0d3d54c329b8ac35754c17e4e1270f59910c2c1e5a13f7366d29/typer-0.29.5.tar.gz", hash = "sha256:10a9806f2b03a5579ab2ebce39c5daba9c268b61b1a3e485db040ea0e1342e68", size = 209246, upload-time = "2026-12-18T15:48:00.796Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0b/83/931bcfca2b987c78713060d24dcd017f39584588d0a6e0caafff037a4089/typer-0.29.5-py3-none-any.whl", hash = "sha256:4faa8363dddaf3637e17aa3c172ae6d8e036da07cf8956d405e9acaff78d737b", size = 124255, upload-time = "2026-12-18T15:47:59.879Z" },
+]
+
+[[package]]
 name = "types-pyyaml"
 version = "6.0.12.20260906"
 source = { registry = "https://pypi.org/simple" }
@@ -2541,7 +2824,7 @@ name = "tzlocal"
 version = "5.4.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "tzdata", marker = "sys_platform == 'win32'" },
+    { name = "tzdata", marker = "sys_platform == 'win32' or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-dev') or (extra == 'group-14-course-service-codegen' and extra == 'group-14-course-service-lint')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d8/89/2bd035df331499589fc92e59375c17c6cea6a500453b2c5f6a6ec9572825/tzlocal-5.4.5.tar.gz", hash = "sha256:ba976898bad27945178c9ca25c222c19e322b30c10342b9f40b46714f70d2d5f", size = 31483, upload-time = "2026-10-22T09:09:26.38Z" }
 wheels = [
@@ -2562,7 +2845,8 @@ name = "uvicorn"
 version = "0.53.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click" },
+    { name = "click", version = "8.1.8", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-codegen'" },
+    { name = "click", version = "8.5.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-14-course-service-dev' or extra == 'group-14-course-service-lint' or extra != 'group-14-course-service-codegen'" },
     { name = "h11" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/5d/ad/04bbb797c84fc1f26cb171f7394716f4865ffb8d8c5e1eef42565c2dfa6b/uvicorn-0.53.0.tar.gz", hash = "sha256:a9356f0cb89b3b8621529c5d5eebd69bfe154f4c3f68b4cf2de47e45fa855c2e", size = 110881, upload-time = "2026-09-14T07:44:23.815Z" }

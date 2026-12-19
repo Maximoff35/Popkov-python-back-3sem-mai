@@ -8,6 +8,8 @@ from redis.exceptions import RedisError
 logger = logging.getLogger(__name__)
 
 
+# Counting and setting the expiry must stay in one atomic operation.
+# pylint: disable-next=too-few-public-methods
 class RedisSubmissionLimiter:
     """A fixed window starts with the first request from a user."""
 

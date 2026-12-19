@@ -106,6 +106,8 @@ async def lifespan_app(_app: FastAPI) -> AsyncIterator[None]:
         _app.state.unit_of_work = unit_of_work
         worker: OutboxWorker | OutboxPublisher
         if settings.grading_backend == "celery":
+            # Importing this module builds the Celery app from the current settings.
+            # pylint: disable-next=import-outside-toplevel
             from src.infrastructure.celery_tasks import grade_submission
 
             worker = OutboxPublisher(unit_of_work, grade_submission.delay)

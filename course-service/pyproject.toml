@@ -19,7 +19,15 @@ dependencies = [
     "celery[redis]>=5.4,<6",
 ]
 
+[tool.uv]
+# The generator needs isort < 9, the lab's lint group pins 9.0.1.
+conflicts = [
+    [{ group = "codegen" }, { group = "lint" }],
+    [{ group = "codegen" }, { group = "dev" }],
+]
+
 [dependency-groups]
+codegen = ["fastapi-code-generator==0.8.1"]
 lint = [
     "black==26.5.1",
     "isort==9.0.1",

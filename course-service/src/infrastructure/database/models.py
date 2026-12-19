@@ -30,6 +30,7 @@ class UTCDateTime(TypeDecorator[datetime]):
         self, value: datetime | None, dialect: Dialect
     ) -> datetime | None:
         """Reject naive timestamps and convert aware values to UTC."""
+        del dialect
         if value is None:
             return None
         if value.utcoffset() is None:
@@ -40,6 +41,7 @@ class UTCDateTime(TypeDecorator[datetime]):
         self, value: datetime | None, dialect: Dialect
     ) -> datetime | None:
         """Restore UTC on timestamps returned without an offset."""
+        del dialect
         if value is None:
             return None
         if value.utcoffset() is None:

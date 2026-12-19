@@ -1,7 +1,7 @@
 """Celery entry point. The broker carries only submission IDs."""
 
 import asyncio
-from functools import lru_cache, partial
+from functools import cache, partial
 from typing import Any
 from uuid import UUID
 
@@ -66,7 +66,7 @@ class GradingRuntime:
             self.runner.close()
 
 
-@lru_cache(maxsize=1)
+@cache
 def runtime() -> GradingRuntime:
     """Construct resources lazily after Celery starts a worker process."""
     return GradingRuntime()

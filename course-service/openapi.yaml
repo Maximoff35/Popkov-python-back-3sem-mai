@@ -589,7 +589,7 @@ paths:
     get:
       tags: [ Submissions ]
       summary: Get assignment submissions
-      description: Students see only their own submissions; assigned professors see submissions for their courses
+      description: Students see their own submissions, assigned professors see submissions for their courses and administrators see all submissions
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Offset'
@@ -674,7 +674,7 @@ paths:
     get:
       tags: [ Submissions ]
       summary: Get submission by ID
-      description: Available to the submission owner and the assigned professor
+      description: Available to the submission owner, the assigned professor and administrators
       responses:
         '200':
           description: Submission details
@@ -697,7 +697,7 @@ paths:
     get:
       tags: [ Reviews ]
       summary: Get submission review
-      description: Available to the submission owner and the assigned professor
+      description: Available to the submission owner, the assigned professor and administrators
       responses:
         '200':
           description: Review details

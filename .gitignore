@@ -23,7 +23,8 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-docs/
+**/docs/*
+!course-service/docs/api-design.md
 
 course-service/course.db
 course-service/course.db-*
