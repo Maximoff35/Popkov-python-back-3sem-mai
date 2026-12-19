@@ -10,7 +10,7 @@ from jwt.exceptions import InvalidTokenError
 from src.application.access import require_admin
 from src.core.config import get_settings
 from src.schemas.models import User, UserRole
-from src.web.dependencies import UnitOfWorkDep
+from src.web.dependencies import SubmissionLimiterDep, UnitOfWorkDep
 
 bearer_scheme = HTTPBearer(
     scheme_name="bearerAuth",
@@ -75,6 +75,23 @@ async def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+async def require_submission_user(
+    user: CurrentUserDep, limiter: SubmissionLimiterDep
+) -> User:
+    """Authenticate the user for a submission request."""
+    count, retry_after = await limiter.hit(user.id)
+    if count > limiter.limit:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many requests",
+            headers={"Retry-After": str(retry_after)},
+        )
+    return user
+
+
+SubmissionUserDep = Annotated[User, Depends(require_submission_user)]
 
 
 async def require_admin_user(user: CurrentUserDep) -> User:

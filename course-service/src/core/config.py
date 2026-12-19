@@ -1,7 +1,7 @@
 """Application configuration."""
 
 import functools
-from typing import Annotated, final
+from typing import Annotated, Literal, final
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -34,6 +34,15 @@ class Settings(DatabaseSettings):
 
     app: AppSettings
     jwt_secret: str
+    redis_url: str = "redis://127.0.0.1:6379/0"
+    grading_backend: Literal["local", "celery"] = "local"
+    celery_broker_url: str = "redis://127.0.0.1:6379/1"
+    grading_queue: str = Field(default="course.grading", min_length=1)
+    cache_enabled: bool = True
+    course_cache_ttl: int = Field(default=60, gt=0)
+    rate_limit_enabled: bool = True
+    submission_rate_limit: int = Field(default=5, gt=0)
+    submission_window_seconds: int = Field(default=60, gt=0)
     grader_url: str = "http://127.0.0.1:8899/grade"
     grader_timeout: float = Field(default=2.0, gt=0)
     grader_max_concurrency: int = Field(default=3, ge=1)

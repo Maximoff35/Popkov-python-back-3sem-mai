@@ -1,6 +1,7 @@
 """Interfaces required by Course Service use cases."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from types import TracebackType
 from typing import Protocol, TypeVar
 from uuid import UUID
@@ -27,6 +28,8 @@ class SubmissionAccepted:
     """An accepted submission that needs automatic grading."""
 
     submission_id: UUID
+    attempts: int = 0
+    lease_until: datetime | None = None
 
 
 class Repository(Protocol[KeyT_contra, ValueT]):
@@ -43,6 +46,19 @@ class Repository(Protocol[KeyT_contra, ValueT]):
 
     async def discard(self, key: KeyT_contra) -> None:
         """Remove a record if it exists."""
+
+
+class CourseCache(Protocol):
+    """The application only needs these three operations on course copies."""
+
+    async def get(self, course_id: UUID) -> Course | None:
+        """Return a cached copy or a miss."""
+
+    async def put(self, course: Course) -> None:
+        """Cache a course for a limited time."""
+
+    async def discard(self, course_id: UUID) -> None:
+        """Invalidate the cached copy."""
 
 
 class UserRepository(Repository[int, User], Protocol):

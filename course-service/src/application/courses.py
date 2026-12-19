@@ -17,7 +17,7 @@ from src.application.idempotency import (
     get_idempotent,
     save_idempotent,
 )
-from src.application.ports import UnitOfWorkFactory
+from src.application.ports import CourseCache, UnitOfWorkFactory
 from src.application.queries import ListParameters, paginate
 from src.schemas.models import (
     Course,
@@ -47,7 +47,6 @@ async def get_courses(
 
     async with unit_of_work() as transaction:
         repositories = transaction.repositories
-        # Load the student's memberships once for the whole course list.
         enrolled = None
         if current_user.role == UserRole.STUDENT:
             enrolled = await repositories.enrollments.course_ids_for_student(
@@ -134,12 +133,18 @@ async def get_course(
     course_id: UUID,
     unit_of_work: UnitOfWorkFactory,
     current_user: User,
+    cache: CourseCache,
 ) -> Course:
     """Return a course by ID."""
 
     async with unit_of_work() as transaction:
         repositories = transaction.repositories
-        course = await find_course(repositories, course_id)
+        course = None
+        if current_user.role != UserRole.PROFESSOR:
+            course = await cache.get(course_id)
+        if course is None:
+            course = await find_course(repositories, course_id)
+            await cache.put(course)
         await require_course_access(repositories, course, current_user)
         return course
 
@@ -149,6 +154,7 @@ async def patch_course(
     body: CoursePatch,
     unit_of_work: UnitOfWorkFactory,
     current_user: User,
+    cache: CourseCache,
 ) -> Course:
     """Partially update a course."""
 
@@ -167,7 +173,9 @@ async def patch_course(
         await repositories.courses.put(course_id, updated)
 
         await transaction.commit()
-        return updated
+
+    await cache.discard(course_id)
+    return updated
 
 
 async def put_course(
@@ -175,6 +183,7 @@ async def put_course(
     body: CourseUpdate,
     unit_of_work: UnitOfWorkFactory,
     admin: User,
+    cache: CourseCache,
 ) -> Course:
     """Fully update a course."""
     require_admin(admin)
@@ -196,13 +205,15 @@ async def put_course(
         await repositories.courses.put(course_id, updated)
 
         await transaction.commit()
-        return updated
+    await cache.discard(course_id)
+    return updated
 
 
 async def delete_course(
     course_id: UUID,
     unit_of_work: UnitOfWorkFactory,
     admin: User,
+    cache: CourseCache,
 ) -> None:
     """Delete a course without dependent resources."""
     require_admin(admin)
@@ -223,6 +234,7 @@ async def delete_course(
         await repositories.courses.discard(course_id)
         await repositories.enrollments.discard_course(course_id)
         await transaction.commit()
+    await cache.discard(course_id)
 
 
 async def get_course_students(

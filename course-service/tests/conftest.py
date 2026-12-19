@@ -22,6 +22,9 @@ def pytest_configure():
         JWT_SECRET=token_hex(32),
         DATABASE_URL="sqlite+aiosqlite:///:memory:",
         DEV_BOOTSTRAP_ADMIN="false",
+        CACHE_ENABLED="false",
+        RATE_LIMIT_ENABLED="false",
+        GRADING_BACKEND="local",
     )
     get_settings.cache_clear()
 

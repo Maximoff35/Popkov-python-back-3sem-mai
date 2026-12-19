@@ -218,14 +218,19 @@ class OutboxRepository(PrimaryKeyRepository[UUID, OutboxModel]):
         """Find a pending event by submission ID."""
         current = await self._find(key)
         if current is not None:
-            return SubmissionAccepted(current.submission_id)
+            return SubmissionAccepted(
+                current.submission_id, current.attempts, current.lease_until
+            )
         return None
 
     async def list(self) -> list[SubmissionAccepted]:
         """Load the events awaiting automatic grading."""
         query = select(self.model)
         result = await self._session.scalars(query)
-        return [SubmissionAccepted(item.submission_id) for item in result]
+        return [
+            SubmissionAccepted(item.submission_id, item.attempts, item.lease_until)
+            for item in result
+        ]
 
     async def put(self, key: UUID, value: SubmissionAccepted) -> None:
         """Queue one grading event per submission."""
@@ -235,6 +240,8 @@ class OutboxRepository(PrimaryKeyRepository[UUID, OutboxModel]):
         if current is None:
             current = self.model(submission_id=key)
             self._session.add(current)
+        current.attempts = value.attempts
+        current.lease_until = value.lease_until
 
 
 class ReviewRepository(PydanticRepository[UUID, ReviewModel, Review]):

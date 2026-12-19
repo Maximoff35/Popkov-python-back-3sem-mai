@@ -33,5 +33,9 @@ class GradingUnavailable(Exception):
     """The grading adapter could not return a usable score."""
 
 
+class GradingTransient(GradingUnavailable):
+    """A later grading attempt may succeed."""
+
+
 class GradingDeferred(Exception):
     """The grading service is cooling down. Keep the outbox event for later."""

@@ -16,7 +16,7 @@ from src.schemas.models import (
     CourseUpdate,
 )
 from src.web.api.parameters import ListDep, ResourceId
-from src.web.dependencies import IdempotencyDep, UnitOfWorkDep
+from src.web.dependencies import CourseCacheDep, IdempotencyDep, UnitOfWorkDep
 from src.web.security import AdminDep, CurrentUserDep
 
 router = APIRouter(prefix="/api/v1/courses", tags=["Courses"])
@@ -54,9 +54,10 @@ async def get_course(
     course_id: ResourceId,
     unit_of_work: UnitOfWorkDep,
     current_user: CurrentUserDep,
+    cache: CourseCacheDep,
 ) -> Course:
     """Return a course by ID."""
-    return await use_cases.get_course(course_id, unit_of_work, current_user)
+    return await use_cases.get_course(course_id, unit_of_work, current_user, cache)
 
 
 @router.patch("/{id}", response_model=Course)
@@ -65,9 +66,12 @@ async def patch_course(
     body: CoursePatch,
     unit_of_work: UnitOfWorkDep,
     current_user: CurrentUserDep,
+    cache: CourseCacheDep,
 ) -> Course:
     """Partially update a course."""
-    return await use_cases.patch_course(course_id, body, unit_of_work, current_user)
+    return await use_cases.patch_course(
+        course_id, body, unit_of_work, current_user, cache
+    )
 
 
 @router.put("/{id}", response_model=Course)
@@ -76,9 +80,10 @@ async def put_course(
     body: CourseUpdate,
     unit_of_work: UnitOfWorkDep,
     admin: AdminDep,
+    cache: CourseCacheDep,
 ) -> Course:
     """Fully update a course."""
-    return await use_cases.put_course(course_id, body, unit_of_work, admin)
+    return await use_cases.put_course(course_id, body, unit_of_work, admin, cache)
 
 
 @router.delete("/{id}", status_code=204)
@@ -86,9 +91,10 @@ async def delete_course(
     course_id: ResourceId,
     unit_of_work: UnitOfWorkDep,
     admin: AdminDep,
+    cache: CourseCacheDep,
 ) -> None:
     """Delete a course without dependent resources."""
-    await use_cases.delete_course(course_id, unit_of_work, admin)
+    await use_cases.delete_course(course_id, unit_of_work, admin, cache)
 
 
 @router.get("/{course_id}/students", response_model=CourseStudents)

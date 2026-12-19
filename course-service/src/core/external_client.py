@@ -19,7 +19,11 @@ class ExternalServiceError(Exception):
     """The service failed or returned an invalid response."""
 
 
-class ExternalServiceTimeout(ExternalServiceError):
+class ExternalTemporaryError(ExternalServiceError):
+    """The operation can be retried after a short delay."""
+
+
+class ExternalServiceTimeout(ExternalTemporaryError):
     """The last attempt timed out."""
 
 
@@ -158,6 +162,8 @@ class ExternalServiceClient:
                 self.breaker.finish(generation, available=not transient)
                 if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
                     raise ExternalServiceTimeout("External service timeout") from exc
+                if transient:
+                    raise ExternalTemporaryError("Temporary external failure") from exc
                 raise ExternalServiceError("External service HTTP failure") from exc
             self.breaker.finish(generation, available=True)
             return response

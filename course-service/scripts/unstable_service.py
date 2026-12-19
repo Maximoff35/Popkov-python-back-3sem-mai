@@ -2,7 +2,6 @@
 
 import asyncio
 import random
-import socket
 import sys
 from collections.abc import AsyncIterator
 
@@ -44,11 +43,19 @@ async def probe(
     return Response(status_code=status_code)
 
 
+async def run_test_server() -> None:
+    """Tell the parent the port only after Uvicorn is ready to serve requests."""
+    server = uvicorn.Server(
+        uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning")
+    )
+    app.state.test_server = server
+    task = asyncio.create_task(server.serve())
+    while not server.started and not task.done():
+        await asyncio.sleep(0.01)
+    if server.started:
+        print(server.servers[0].sockets[0].getsockname()[1], flush=True)
+    await task
+
+
 if __name__ == "__main__" and sys.argv[1:] == ["--test-child"]:
-    # Export an already listening port to pytest. Never signal the host process.
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        listener.listen()
-        app.state.test_server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
-        print(listener.getsockname()[1], flush=True)
-        app.state.test_server.run(sockets=[listener])
+    asyncio.run(run_test_server())

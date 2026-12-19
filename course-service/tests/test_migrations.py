@@ -92,4 +92,15 @@ def test_grading_events_preserve_existing_submissions(tmp_path, monkeypatch):
     check_revision("0001")
     command.upgrade(config, "0002")
     check_revision("0002")
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("INSERT INTO outbox (submission_id) VALUES (?)", (submission_id,))
+    command.upgrade(config, "head")
     command.check(config)
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute(
+            "SELECT submission_id, attempts, lease_until FROM outbox"
+        ).fetchall() == [(submission_id, 0, None)]
+    command.downgrade(config, "0002")
+    check_revision("0002")
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT * FROM outbox").fetchall() == [(submission_id,)]

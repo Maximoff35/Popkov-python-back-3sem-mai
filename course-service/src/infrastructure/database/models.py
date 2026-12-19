@@ -193,6 +193,8 @@ class OutboxModel(Base):
     """A submission awaiting acknowledgment by the grading worker."""
 
     __tablename__ = "outbox"
+    attempts: Mapped[int] = mapped_column(server_default="0")
+    lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
     submission_id: Mapped[UUID] = mapped_column(
         ForeignKey("submissions.id"), primary_key=True
     )

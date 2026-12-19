@@ -11,7 +11,7 @@ from src.schemas.models import (
 )
 from src.web.api.parameters import ListDep, ResourceId
 from src.web.dependencies import IdempotencyDep, UnitOfWorkDep
-from src.web.security import CurrentUserDep
+from src.web.security import CurrentUserDep, SubmissionUserDep
 
 assignment_router = APIRouter(
     prefix="/api/v1/assignments",
@@ -46,13 +46,12 @@ async def get_submissions(
     response_model=Submission,
     status_code=201,
 )
-# The request and background task queue are separate FastAPI inputs.
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 async def create_submission(
     assignment_id: ResourceId,
     body: SubmissionCreate,
     unit_of_work: UnitOfWorkDep,
-    current_user: CurrentUserDep,
+    current_user: SubmissionUserDep,
     idempotency: IdempotencyDep,
 ) -> Submission:
     """Submit an assignment solution."""

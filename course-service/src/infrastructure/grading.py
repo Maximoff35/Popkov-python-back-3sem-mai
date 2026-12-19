@@ -4,17 +4,32 @@ import asyncio
 import logging
 from uuid import UUID
 
-from src.application.errors import GradingDeferred, GradingUnavailable
+from src.application.errors import GradingDeferred, GradingTransient, GradingUnavailable
 from src.application.grading import process_submission
 from src.application.ports import Grader, SubmissionAccepted, UnitOfWorkFactory
+from src.core.config import Settings
 from src.core.external_client import (
     ExternalCircuitOpen,
     ExternalServiceClient,
     ExternalServiceError,
+    ExternalTemporaryError,
 )
 
 logger = logging.getLogger(__name__)
 POLL_INTERVAL = 0.05
+
+
+def make_grader_client(settings: Settings, *, retries: int) -> ExternalServiceClient:
+    """Let either the local HTTP client or Celery handle retries."""
+    return ExternalServiceClient(
+        url=settings.grader_url,
+        timeout=settings.grader_timeout,
+        max_concurrency=settings.grader_max_concurrency,
+        retries=retries,
+        backoff=settings.grader_backoff,
+        breaker_threshold=settings.grader_breaker_threshold,
+        breaker_cooldown=settings.grader_breaker_cooldown,
+    )
 
 
 class HttpGrader:
@@ -29,6 +44,8 @@ class HttpGrader:
             return await self._client.evaluate(content, submission_id=submission_id)
         except ExternalCircuitOpen as exc:
             raise GradingDeferred from exc
+        except ExternalTemporaryError as exc:
+            raise GradingTransient from exc
         except ExternalServiceError as exc:
             raise GradingUnavailable from exc
 

@@ -654,6 +654,18 @@ paths:
                   request_id: 22222222-2222-4222-8222-222222222222
         '422':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          description: Too many submission requests from this user
+          headers:
+            Retry-After:
+              description: Seconds remaining in the rate limit window
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /api/v1/submissions/{id}:
     parameters:
